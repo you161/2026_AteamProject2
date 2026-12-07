@@ -18,7 +18,9 @@ public class Ateam_Project : ModuleRules
 			"UMG",
 			"Slate",
 			"SlateCore",
-            "Niagara"
+            "Niagara",
+             "GameplayTags", 
+			"DeveloperSettings"
         }
 		);
 
