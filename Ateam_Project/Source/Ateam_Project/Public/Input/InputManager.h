@@ -6,6 +6,8 @@
 
 //インタラクト入力が行われた時に通知するデリゲート
 DECLARE_MULTICAST_DELEGATE(FOnInteractInput);
+//ポーズ入力が行われた時に通知するデリゲート
+DECLARE_MULTICAST_DELEGATE(FOnPauseInput);
 
 /**
  * 入力管理クラス
@@ -41,6 +43,14 @@ public:
 
 	//インタラクト入力があった時に呼ばれるデリゲート
 	FOnInteractInput OnInteract;
+
+	//ポーズ入力があったことを通知する
+	void NotifyPause();
+	//全ての入力値をリセットする
+	void ResetInputs();
+
+	//ポーズ入力があった時に呼ばれるデリゲート
+	FOnPauseInput OnPause;
 
 private:
 	//移動入力値

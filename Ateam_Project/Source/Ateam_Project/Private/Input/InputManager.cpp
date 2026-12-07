@@ -57,3 +57,18 @@ void UInputManager::NotifyInteract()
 {
 	OnInteract.Broadcast();
 }
+
+//ポーズ入力があったことを通知する
+void UInputManager::NotifyPause()
+{
+	OnPause.Broadcast();
+}
+
+//全ての入力値をリセットする
+void UInputManager::ResetInputs()
+{
+	MoveInput = FVector2D::ZeroVector;
+	MouseInput = FVector2D::ZeroVector;
+	GamepadLookInput = FVector2D::ZeroVector;
+	bIsDashing = false;
+}

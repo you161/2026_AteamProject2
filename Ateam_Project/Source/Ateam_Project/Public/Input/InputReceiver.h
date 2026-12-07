@@ -41,6 +41,9 @@ private:
 	//ダッシュアクションが終了したときに呼ばれる関数
 	void StopDash();
 
+	//ポーズ入力を受け取る関数
+	void Pause();
+
 private:
 	//入力マッピングコンテキスト
 	UPROPERTY(EditDefaultsOnly, Category = "Input", meta = (AllowPrivateAccess = "true"))
@@ -65,6 +68,10 @@ private:
 	//ダッシュ入力
 	UPROPERTY(EditDefaultsOnly, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputAction> DashAction = nullptr;
+
+	//ポーズ入力
+	UPROPERTY(EditDefaultsOnly, Category = "Input", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UInputAction> PauseAction = nullptr;
 
 	//入力管理を行うオブジェクト
 	TObjectPtr<UInputManager> InputManager = nullptr;

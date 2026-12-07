@@ -1,8 +1,8 @@
 #include "Input/InputReceiver.h"
-
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Input/InputManager.h"
+#include "Input/KeyBindingSubsystem.h" 
 
 AInputReceiver::AInputReceiver()
 {
@@ -34,6 +34,12 @@ void AInputReceiver::BeginPlay()
 	{
 		UE_LOG(LogTemp, Error, TEXT("InputMappingContext is not set in InputReceiver."));
 		return;
+	}
+
+
+	if (UKeyBindingSubsystem* KeyBinding = LocalPlayer->GetSubsystem<UKeyBindingSubsystem>())
+	{
+		KeyBinding->EnsureContextsRegistered();
 	}
 
 	InputSubsystem->AddMappingContext(InputMappingContext, 0);
@@ -186,6 +192,21 @@ void AInputReceiver::SetupInputComponent()
 	{
 		UE_LOG(LogTemp, Error, TEXT("DashAction is not set in InputReceiver."));
 	}
+
+	//ポーズアクション
+	if (IsValid(PauseAction))
+	{
+		EnhancedInputComponent->BindAction(
+			PauseAction,
+			ETriggerEvent::Started,
+			this,
+			&AInputReceiver::Pause
+		);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Error, TEXT("PauseAction is not set in InputReceiver."));
+	}
 }
 
 //入力をInputManagerに渡す関数
@@ -222,6 +243,12 @@ void AInputReceiver::Dash()
 void AInputReceiver::StopDash()
 {
 	InputManager->SetIsDashing(false);
+}
+
+//ポーズ入力をInputManagerに渡す関数
+void AInputReceiver::Pause()
+{
+	InputManager->NotifyPause();
 }
 
 UInputManager* AInputReceiver::GetInputManager()
