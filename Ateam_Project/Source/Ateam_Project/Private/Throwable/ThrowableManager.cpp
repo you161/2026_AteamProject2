@@ -1,5 +1,6 @@
 #include "Throwable/ThrowableManager.h"
 #include "Throwable/ThrowableObject.h"
+#include "Throwable/ThrowableObjectSpawner.h"
 #include "Input/InputManager.h"
 #include "Input/InputReceiver.h"
 #include "Player/PlayerDamageData.h"
@@ -28,48 +29,33 @@ void AThrowableManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
-//アイテムを拾えたらtrueを返す
-bool AThrowableManager::PickUp(AThrowableObject* Target)
+//アイテムを持つ処理
+void AThrowableManager::PickUp()
 {
-	if (!IsValid(Target))
+	if (!IsValid(Player))
 	{
-		return false;
+		UE_LOG(LogThrowable, Error, TEXT("Player is null in AThrowableManager::PickUp"));
+		return;
 	}
 
-	if (!IsValid(PlayerDamageData) || !IsValid(Player))
+	if (!IsValid(ThrowableObjectSpawner))
 	{
-		UE_LOG(LogThrowable, Error, TEXT("PlayerDamageData or Player is null in AThrowableManager::PickUp"));
-		return false;
-	}
-
-	//所持上限
-	const int32 MaxCollectCount = FMath::Max(0, PlayerDamageData->PlayerAttackDamage.Num() - 1);
-
-	if (CollectedCount >= MaxCollectCount)
-	{
-		return false;
+		UE_LOG(LogThrowable, Error, TEXT("ThrowableObjectSpawner is null in AThrowableManager::PickUp"));
+		return;
 	}
 
 	if (!IsValid(HeldObject))
 	{
-		HeldObject = Target;
+		AThrowableObject* NewObject = ThrowableObjectSpawner->SpawnObject(Player, this);
+		HeldObject = NewObject;
 		HeldObject->OnPickedUp(Player);
 	}
-	else
-	{
-		Target->Destroy();
-	}
-
-	++CollectedCount;
-	HeldObject->UpdateHeldScale(CollectedCount);
-	HeldObject->UpdateHeldColor(CollectedCount);
-	return true;
 }
 
 //投げたアイテムが敵に当たったことを通知する
-void AThrowableManager::NotifyHitEnemy(int32 StackCount)
+void AThrowableManager::NotifyHitEnemy()
 {
-	OnHitEnemy.Broadcast(StackCount);
+	OnHitEnemy.Broadcast();
 }
 
 //InputManagerを取得して投擲入力を購読する
@@ -101,6 +87,10 @@ void AThrowableManager::HandleInteract()
 	{
 		Throw();
 	}
+	else
+	{
+		PickUp();
+	}
 }
 
 //持っているアイテムを投げる
@@ -112,10 +102,14 @@ void AThrowableManager::Throw()
 	}
 
 	//投げた時の個数はアイテム自身に持たせる
-	HeldObject->OnThrown(Player->GetActorForwardVector(), CollectedCount);
+	HeldObject->OnThrown(Player->GetActorForwardVector());
 	HeldObject = nullptr;
-	CollectedCount = 0;
 
 	//投げたことを通知する
 	OnThrowStarted.Broadcast();
+}
+
+bool AThrowableManager::HasThrowable() const
+{
+	return IsValid(HeldObject);
 }

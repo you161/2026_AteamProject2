@@ -28,14 +28,10 @@ public:
 	void SetThrowableManager(AThrowableManager* InManager);
 	//持たれた時の処理
 	void OnPickedUp(AActor* Holder);
-	//回収数に合わせて持っている間のスケールを更新する
-	void UpdateHeldScale(int32 CollectedCount);
 	//投げられた時の処理
-	void OnThrown(const FVector& Direction, int32 StackCount);
+	void OnThrown(const FVector& Direction);
 	//持たれている状態かどうかを返す
 	bool IsHeld() const { return CurrentState == EThrowableState::Held; }
-	//回収数に合わせて持っている間の色を更新する
-	void UpdateHeldColor(int32 CollectedCount);
 
 protected:
 	virtual void BeginPlay() override;
@@ -54,10 +50,6 @@ protected:
 private:
 	//指定方向に飛んでいく処理
 	void UpdateThrownMovement(float DeltaTime);
-	//持たれている間の回転処理
-	void UpdateHeldRotation(float DeltaTime);
-	//アイテムの大きさに合わせて持つ位置を更新する
-	void UpdateHeldLocation();
 	//敵に当たった時の処理
 	void HitEnemy();
 
@@ -82,10 +74,6 @@ private:
 	TWeakObjectPtr<APlayerPawn> HolderPawn = nullptr;
 	//飛んでいく方向
 	FVector CurrentDirection = FVector::ZeroVector;
-	//投げ始めの座標
-	FVector ThrowStartLocation = FVector::ZeroVector;
-	//生成時のスケール
-	FVector BaseScale = FVector::OneVector;
-	//投げられた時の個数
-	int32 ThrowStackCount = 0;
+	//時間計測用
+	float ElapsedTime = 0.0f;
 };

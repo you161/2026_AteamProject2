@@ -7,13 +7,12 @@
 DECLARE_LOG_CATEGORY_EXTERN(LogThrowable, Log, All);
 
 class AThrowableObject;
+class AThrowableObjectSpawner;
 class UInputManager;
-class UPlayerDamageData;
 
 // 投げたオブジェクトが敵に当たった時に通知するデリゲート
-DECLARE_MULTICAST_DELEGATE_OneParam(FOnThrowableHitEnemy, int32 StackCount);
+DECLARE_MULTICAST_DELEGATE(FOnThrowableHitEnemy);
 DECLARE_MULTICAST_DELEGATE(FOnThrowStarted);
-
 /**
  * 拾ったオブジェクトを管理するマネージャークラス。
  */
@@ -25,12 +24,12 @@ class ATEAM_PROJECT_API AThrowableManager : public AActor
 public:
 	AThrowableManager();
 
-	//アイテムを拾えたらtrueを返す
-	bool PickUp(AThrowableObject* Target);
+	//アイテムを持つ処理
+	void PickUp();
 	//投げたアイテムが敵に当たったことを通知する
-	void NotifyHitEnemy(int32 StackCount);
-	//現在持っている個数を取得する
-	int32 GetCollectedCount() const { return CollectedCount; }
+	void NotifyHitEnemy();
+	//オブジェクトを所持しているかを返す
+	bool HasThrowable() const;
 	//投げたアイテムが敵に当たった時に呼ばれるデリゲート
 	FOnThrowableHitEnemy OnHitEnemy;
 	//投げた瞬間に通知するデリゲート
@@ -52,9 +51,9 @@ protected:
 	//プレイヤー
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "ThrowableManager|Player")
 	TObjectPtr<AActor> Player = nullptr;
-	//所持できる上限を決めるためのデータアセット
-	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "ThrowableManager|Damage")
-	TObjectPtr<UPlayerDamageData> PlayerDamageData = nullptr;
+	//投げれるオブジェクトを生成するスポナー
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "ThrowableManager|ThrowableObjectSpawner")
+	TObjectPtr<AThrowableObjectSpawner> ThrowableObjectSpawner = nullptr;
 
 private:
 	//現在持っているアイテム
@@ -63,6 +62,4 @@ private:
 	//入力管理を行うオブジェクト
 	UPROPERTY(Transient)
 	TObjectPtr<UInputManager> InputManager = nullptr;
-	//回収したアイテム数
-	int32 CollectedCount = 0;
 };
