@@ -4,7 +4,6 @@
 #include "Player/PlayerData.h"
 #include "Components/CapsuleComponent.h"
 #include "Throwable/ThrowableManager.h"
-#include "Player/PlayerLevelManager.h"
 #include "Player/StaminaManager.h"
 #include "Health/HealthManager.h"
 #include "Sound/SEManager.h"
@@ -99,23 +98,6 @@ void APlayerPawn::ValidateReferences() const
 	{
 		UE_LOG(LogPlayerPawn, Warning, TEXT("PlayerData is not set in PlayerPawn."));
 	}
-	else
-	{
-		//速度テーブルは毎フレーム確認するとログが溢れるので、ここで一度だけ確認する
-		if (PlayerData->MoveSpeedTable.IsEmpty())
-		{
-			UE_LOG(LogPlayerPawn, Error, TEXT("PlayerData->MoveSpeedTable is empty."));
-		}
-
-		//移動速度が設定されているか確認(レベルが1スタートのため1からループスタート)
-		for (int32 Index = 1; Index < PlayerData->MoveSpeedTable.Num(); ++Index)
-		{
-			if (PlayerData->MoveSpeedTable[Index].Values.IsEmpty())
-			{
-				UE_LOG(LogPlayerPawn, Error, TEXT("MoveSpeedTable[%d] is empty."), Index);
-			}
-		}
-	}
 
 	if (!IsValid(Camera))
 	{
@@ -125,11 +107,6 @@ void APlayerPawn::ValidateReferences() const
 	if (!IsValid(ThrowableManager))
 	{
 		UE_LOG(LogPlayerPawn, Warning, TEXT("ThrowableManager is not set in PlayerPawn."));
-	}
-
-	if (!IsValid(PlayerLevelManager))
-	{
-		UE_LOG(LogPlayerPawn, Warning, TEXT("PlayerLevelManager is not set in PlayerPawn."));
 	}
 
 	if (!IsValid(StaminaManager))
@@ -155,7 +132,6 @@ bool APlayerPawn::HasRequiredReferences() const
 		&& IsValid(PlayerData)
 		&& IsValid(Camera)
 		&& IsValid(ThrowableManager)
-		&& IsValid(PlayerLevelManager)
 		&& IsValid(StaminaManager)
 		&& IsValid(SEManager);
 }
@@ -173,7 +149,7 @@ void APlayerPawn::Move(float DeltaTime)
 	StaminaManager->SetIsSprinting(bIsDashing);
 
 	const float SpeedRate = bIsDashing ? PlayerData->DashSpeedRate : NormalSpeedRate;
-	const FVector Delta = CurrentDirection * GetMoveSpeed() * SpeedRate * DeltaTime;
+	const FVector Delta = CurrentDirection * PlayerData->MoveSpeed * SpeedRate * DeltaTime;
 
 	bIsMoving = !Delta.IsNearlyZero();
 
@@ -202,30 +178,6 @@ void APlayerPawn::UpdateMoveDirection(const FVector2D& MoveInput)
 
 	//入力をカメラの向き基準のワールド方向に変換
 	CurrentDirection = (CameraForward * MoveInput.Y + CameraRight * MoveInput.X).GetSafeNormal();
-}
-
-//現在のレベルと所持数に応じた基本移動速度を返す
-float APlayerPawn::GetMoveSpeed() const
-{
-	const TArray<FMoveSpeed>& Table = PlayerData->MoveSpeedTable;
-
-	if (Table.IsEmpty())
-	{
-		return 0.0f;
-	}
-
-	//現在のレベルに対応する行を取得する
-	const int32 LevelIndex = FMath::Clamp(PlayerLevelManager->GetLevel(), 0, Table.Num() - 1);
-	const TArray<float>& Row = Table[LevelIndex].Values;
-
-	if (Row.IsEmpty())
-	{
-		return 0.0f;
-	}
-
-	//集めた個数で列を決める
-	const int32 CountIndex = FMath::Clamp(ThrowableManager->GetCollectedCount(), 0, Row.Num() - 1);
-	return Row[CountIndex];
 }
 
 //衝突したら壁に沿って滑るように移動する
@@ -298,7 +250,7 @@ void APlayerPawn::InitializeInputManager()
 }
 
 //ダメージを受けた時の処理
-void APlayerPawn::OnDamaged(ECharacterType DamagedType, int32 DamageLevel)
+void APlayerPawn::OnDamaged(ECharacterType DamagedType)
 {
 	//自分宛てでなければ何もしない
 	if (DamagedType != ECharacterType::Player)
@@ -336,5 +288,5 @@ bool APlayerPawn::GetIsMoving()const
 //プレイヤーがオブジェクトを所持しているかを取得する
 bool APlayerPawn::GetHasThrowable() const
 {
-	return IsValid(ThrowableManager) && ThrowableManager->GetCollectedCount() > 0;
+	return IsValid(ThrowableManager) && ThrowableManager->HasThrowable();
 }

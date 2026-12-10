@@ -16,5 +16,5 @@ class ATEAM_PROJECT_API UPlayerDamageData : public UDataAsset
 public:
 	//プレイヤーが与えるダメージ量
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Player")
-	TArray<float> PlayerAttackDamage = {};
+	float PlayerAttackDamage = 10.0f;
 };

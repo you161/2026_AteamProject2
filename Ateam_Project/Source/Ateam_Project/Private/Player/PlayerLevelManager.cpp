@@ -22,7 +22,7 @@ void APlayerLevelManager::BeginPlay()
 		return;
 	}
 
-	ThrowableManager->OnHitEnemy.AddUObject(this, &APlayerLevelManager::AddExp);
+	//ThrowableManager->OnHitEnemy.AddUObject(this, &APlayerLevelManager::AddExp);
 }
 
 void APlayerLevelManager::EndPlay(const EEndPlayReason::Type EndPlayReason)

@@ -13,7 +13,6 @@ class UInputManager;
 class UPlayerData;
 class UCapsuleComponent;
 class AThrowableManager;
-class APlayerLevelManager;
 class AStaminaManager;
 class AHealthManager;
 class UDamageFlashComponent;
@@ -63,12 +62,10 @@ private:
 	void Rotate(float DeltaTime);
 	//入力とカメラの向きから移動方向を更新する関数
 	void UpdateMoveDirection(const FVector2D& MoveInput);
-	//現在のレベルと所持数に応じた基本移動速度を返す関数
-	float GetMoveSpeed() const;
 	//衝突したら壁に沿って滑るように移動する関数
 	void MoveWithSlide(const FVector& Delta);
 	//ダメージを受けたときに呼ばれる
-	void OnDamaged(ECharacterType DamagedType, int32 DamageLevel);
+	void OnDamaged(ECharacterType DamagedType);
 	//ThrowableManagerからの通知を受けて、自分の通知を飛ばす
 	void HandleThrowStarted();
 
@@ -85,9 +82,6 @@ protected:
 	//拾ったオブジェクトを管理するマネージャー
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "PlayerPawn|Throwable")
 	TObjectPtr<AThrowableManager> ThrowableManager = nullptr;
-	//プレイヤーのレベルを管理するマネージャー
-	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "PlayerPawn|Level")
-	TObjectPtr<APlayerLevelManager> PlayerLevelManager = nullptr;
 	//HPを管理するマネージャー
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "PlayerPawn|Health")
 	TObjectPtr<AHealthManager> HealthManager = nullptr;
