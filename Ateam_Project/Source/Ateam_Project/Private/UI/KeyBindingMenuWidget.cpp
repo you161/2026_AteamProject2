@@ -57,12 +57,27 @@ void UKeyBindingMenuWidget::RefreshBindingList()
 {
 	UKeyBindingSubsystem* Subsystem = GetKeyBindingSubsystem();
 
-	if (!IsValid(Subsystem) || !IsValid(BindingListBox) || RowClass == nullptr)
+	if (!IsValid(Subsystem))
 	{
+		UE_LOG(LogTemp, Error, TEXT("[KeyBinding] Subsystem is null."));
+		return;
+	}
+
+	if (!IsValid(BindingListBox))
+	{
+		UE_LOG(LogTemp, Error, TEXT("[KeyBinding] BindingListBox is null."));
+		return;
+	}
+
+	if (RowClass == nullptr)
+	{
+		UE_LOG(LogTemp, Error, TEXT("[KeyBinding] RowClass is not set in WBP_KeyBindingMenu."));
 		return;
 	}
 
 	BindingListBox->ClearChildren();
+
+	const TArray<FKeyBindingEntry> Entries = Subsystem->GetBindingEntries();
 
 	for (const FKeyBindingEntry& Entry : Subsystem->GetBindingEntries())
 	{

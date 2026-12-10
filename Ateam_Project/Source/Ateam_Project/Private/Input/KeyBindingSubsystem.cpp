@@ -58,6 +58,7 @@ void UKeyBindingSubsystem::EnsureContextsRegistered() const
 
 		if (!IsValid(Context))
 		{
+			UE_LOG(LogTemp, Warning, TEXT("[KeyBinding] A context failed to load."));
 			continue;
 		}
 
@@ -78,6 +79,7 @@ TArray<FKeyBindingEntry> UKeyBindingSubsystem::GetBindingEntries() const
 
 	if (!IsValid(UserSettings))
 	{
+		UE_LOG(LogTemp, Error, TEXT("[KeyBinding] UserSettings is null."));
 		return Entries;
 	}
 
@@ -85,6 +87,7 @@ TArray<FKeyBindingEntry> UKeyBindingSubsystem::GetBindingEntries() const
 
 	if (!IsValid(Profile))
 	{
+		UE_LOG(LogTemp, Error, TEXT("[KeyBinding] Current key profile is null."));
 		return Entries;
 	}
 
