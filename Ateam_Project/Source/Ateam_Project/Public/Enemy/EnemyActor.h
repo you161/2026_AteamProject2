@@ -131,7 +131,7 @@ private:
 	bool bIsRespawn = false;
 
 	//ダメージを受けたときに呼ばれる
-	void OnDamaged(ECharacterType DamagedType, int32 DamageLevel);
+	void OnDamaged(ECharacterType DamagedType);
 	//被ダメージ時の点滅コンポーネント
 	UPROPERTY()
 	TObjectPtr<UDamageFlashComponent> DamageFlashComponent = nullptr;

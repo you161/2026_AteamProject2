@@ -99,7 +99,7 @@ void AHealthManager::EnsureInitialized()
 }
 
 //指定したキャラクターにダメージを与える
-void AHealthManager::ApplyDamage(ECharacterType Target, float DamageAmount,int32 DamageLevel)
+void AHealthManager::ApplyDamage(ECharacterType Target, float DamageAmount)
 {
 	EnsureInitialized();
 
@@ -120,7 +120,7 @@ void AHealthManager::ApplyDamage(ECharacterType Target, float DamageAmount,int32
 	CurrentHealth[Index] = FMath::Max(0.0f, CurrentHealth[Index] - DamageAmount);
 
 	//ダメージを受けたことを通知する
-	OnDamaged.Broadcast(Target, DamageLevel);
+	OnDamaged.Broadcast(Target);
 
 	UHitPointBar* Bar = HitPointBars[Index].Get();
 
@@ -149,7 +149,7 @@ void AHealthManager::HandleEnemyHitPlayer(EEnemyAttackType AttackType)
 }
 
 //投擲オブジェクトが敵に当たった時の処理
-void AHealthManager::HandleThrowableHitEnemy(int32 StackCount)
+void AHealthManager::HandleThrowableHitEnemy()
 {
 	if (!IsValid(PlayerDamageData))
 	{
@@ -157,17 +157,7 @@ void AHealthManager::HandleThrowableHitEnemy(int32 StackCount)
 		return;
 	}
 
-	const TArray<float>& Table = PlayerDamageData->PlayerAttackDamage;
-
-	if (Table.IsEmpty())
-	{
-		UE_LOG(LogHealth, Error, TEXT("PlayerAttackDamage is empty in AHealthManager::HandleThrowableHitEnemy"));
-		return;
-	}
-
-	//投げた時の個数でダメージ量を決定する
-	const int32 Index = FMath::Clamp(StackCount, 0, Table.Num() - 1);
-	ApplyDamage(ECharacterType::Enemy, Table[Index], StackCount);
+	ApplyDamage(ECharacterType::Enemy,PlayerDamageData->PlayerAttackDamage);
 }
 
 //HPバー設定

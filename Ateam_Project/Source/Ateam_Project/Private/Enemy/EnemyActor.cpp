@@ -389,7 +389,7 @@ void AEnemyActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 }
 
 //ダメージを受けた時の処理
-void AEnemyActor::OnDamaged(ECharacterType DamagedType, int32 DamageLevel)
+void AEnemyActor::OnDamaged(ECharacterType DamagedType)
 {
 	if (DamagedType != ECharacterType::Enemy)
 	{
@@ -403,8 +403,7 @@ void AEnemyActor::OnDamaged(ECharacterType DamagedType, int32 DamageLevel)
 
 	if (IsValid(SEManager))
 	{
-		const int32 Index = FMath::Clamp(DamageLevel - 1, 0, UE_ARRAY_COUNT(EnemyDamageSEs) - 1);
-		SEManager->PlaySE(EnemyDamageSEs[Index]);
+		SEManager->PlaySE(EnemyDamageSEs[0]);
 	}
 }
 

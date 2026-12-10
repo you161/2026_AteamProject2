@@ -16,7 +16,7 @@ class UHealthData;
 class AThrowableManager;
 
 //ダメージを受けた時に通知するデリゲート
-DECLARE_MULTICAST_DELEGATE_TwoParams(FOnDamaged, ECharacterType, int32);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnDamaged, ECharacterType);
 
 /**
  * HP管理クラス。
@@ -29,7 +29,7 @@ class ATEAM_PROJECT_API AHealthManager : public AActor
 public:
 	AHealthManager();
 	//指定したキャラクターに指定した量のダメージを与える
-	void ApplyDamage(ECharacterType Target, float DamageAmount, int32 DamageLevel = 0);
+	void ApplyDamage(ECharacterType Target, float DamageAmount);
 	//HPバー設定
 	void InitializeHealth(UHitPointBar* PlayerBar, UHitPointBar* EnemyBar);
 	//現在のHPを取得する
@@ -49,7 +49,7 @@ private:
 	//プレイヤーに敵の攻撃が当たったときに呼び出される
 	void HandleEnemyHitPlayer(EEnemyAttackType AttackType);
 	//投擲オブジェクトが敵に当たった時に呼ばれる
-	void HandleThrowableHitEnemy(int32 StackCount);
+	void HandleThrowableHitEnemy();
 	//HPバーが空になった時に呼ばれる
 	void OnHPBarEmptied(UHitPointBar* EmptiedBar);
 
