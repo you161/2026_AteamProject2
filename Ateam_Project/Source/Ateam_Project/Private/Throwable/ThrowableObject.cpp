@@ -3,9 +3,9 @@
 #include "Throwable/ThrowableObjectData.h"
 #include "Throwable/ThrowableManager.h"
 #include "Player/PlayerPawn.h"
-#include "Enemy/EnemyActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Kismet/GameplayStatics.h"
 
 namespace
 {
@@ -63,6 +63,9 @@ void AThrowableObject::Tick(float DeltaTime)
 			Destroy();
 			return;
 		}
+
+		//持っている間はロックオンを更新する
+		LockOn.Update(this, GetActorLocation(), ThrowableData->LockOnRange, ThrowableData->TargetTag);
 	}
 
 	UpdateThrownMovement(DeltaTime);
@@ -118,19 +121,36 @@ void AThrowableObject::OnThrown(const FVector& Direction)
 	CurrentState = EThrowableState::Thrown;
 	HolderPawn.Reset();
 
-	const FVector Forward = Direction.GetSafeNormal2D();
-	const float Rad = FMath::DegreesToRadians(ThrowableData->ThrowPitch);
-	const FVector LaunchDir = Forward * FMath::Cos(Rad) + FVector::UpVector * FMath::Sin(Rad);
+	AActor* Target = LockOn.GetTarget();
 
-	CurrentVelocity = LaunchDir * ThrowableData->MoveSpeed;
+	if (IsValid(Target))
+	{
+		//ロックオン中
+		const FVector AimLocation = Target->GetActorLocation() + FVector(0.0f, 0.0f, ThrowableData->AimHeightOffset);
+		CurrentVelocity = CalcArcVelocity(AimLocation);
+	}
+	else
+	{
+		//ロックオンなし
+		const FVector Forward = Direction.GetSafeNormal2D();
+		const float Rad = FMath::DegreesToRadians(ThrowableData->ThrowPitch);
+		const FVector LaunchDir = Forward * FMath::Cos(Rad) + FVector::UpVector * FMath::Sin(Rad);
+		CurrentVelocity = LaunchDir * ThrowableData->MoveSpeed;
+	}
+
+	LockOn.Reset();
 
 	//投げた時点ですでに敵と重なっていたらヒット扱いにする
 	TArray<AActor*> OverlappingActors;
-	SphereCollision->GetOverlappingActors(OverlappingActors, AEnemyActor::StaticClass());
+	SphereCollision->GetOverlappingActors(OverlappingActors);
 
-	if (!OverlappingActors.IsEmpty())
+	for (AActor* Actor : OverlappingActors)
 	{
-		HitEnemy();
+		if (IsValid(Actor) && Actor->ActorHasTag(ThrowableData->TargetTag))
+		{
+			HitEnemy();
+			return;
+		}
 	}
 }
 
@@ -156,7 +176,7 @@ void AThrowableObject::UpdateThrownMovement(float DeltaTime)
 	if (Hit.bBlockingHit)
 	{
 		AActor* HitActor = Hit.GetActor();
-		if (IsValid(HitActor) && HitActor->IsA<AEnemyActor>())
+		if (IsValid(HitActor) && HitActor->ActorHasTag(ThrowableData->TargetTag))
 		{
 			HitEnemy();
 		}
@@ -166,6 +186,25 @@ void AThrowableObject::UpdateThrownMovement(float DeltaTime)
 		}
 		return;
 	}
+}
+
+//指定位置に到達する放物線の初速を計算する
+FVector AThrowableObject::CalcArcVelocity(const FVector& TargetLocation) const
+{
+	const FVector Delta = TargetLocation - GetActorLocation();
+	const FVector DeltaXY(Delta.X, Delta.Y, 0.0f);
+
+	//水平方向はMoveSpeedで進むものとして、飛行時間を決める
+	const float Speed = FMath::Max(ThrowableData->MoveSpeed, 1.0f);
+	const float FlightTime = FMath::Max(DeltaXY.Size() / Speed, 0.1f);
+	const float Gravity = ThrowableData->Gravity;
+
+	//水平速度
+	FVector Velocity = DeltaXY / FlightTime;
+	//FlightTime後にちょうど目標の高さになる垂直速度
+	Velocity.Z = (Delta.Z + 0.5f * Gravity * FlightTime * FlightTime) / FlightTime;
+
+	return Velocity;
 }
 
 //敵に当たった時の処理
@@ -196,8 +235,14 @@ void AThrowableObject::OnOverlap(
 		return;
 	}
 
+	if (!IsValid(ThrowableData))
+	{
+		UE_LOG(LogThrowable, Error, TEXT("ThrowableData is null in AThrowableObject::OnOverlap"));
+		return;
+	}
+
 	//投げられている間に敵と重なったら当たったことを通知して消える
-	if (CurrentState == EThrowableState::Thrown && OtherActor->IsA<AEnemyActor>())
+	if (CurrentState == EThrowableState::Thrown && OtherActor->ActorHasTag(ThrowableData->TargetTag))
 	{
 		HitEnemy();
 		return;

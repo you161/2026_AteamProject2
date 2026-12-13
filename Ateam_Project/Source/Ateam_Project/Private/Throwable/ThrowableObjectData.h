@@ -32,4 +32,15 @@ public:
 	//持たれているときのオフセット
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Throwable|オフセット")
 	FVector Offset = FVector(100.0f, 0.0f, 50.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Throwable|ロックオン")
+	FName TargetTag = TEXT("Enemy");
+
+	//ロックオンする範囲
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Throwable|ロックオン", meta = (ClampMin = "0.0"))
+	float LockOnRange = 1000.0f;
+
+	//ロックオン時に狙う高さの補正
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Throwable|ロックオン")
+	float AimHeightOffset = 0.0f;
 };

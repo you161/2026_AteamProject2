@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "ThrowableState.h"
+#include "Throwable/ThrowableLockOn.h"
 #include "ThrowableObject.generated.h"
 
 class USphereComponent;
@@ -32,6 +33,8 @@ public:
 	void OnThrown(const FVector& Direction);
 	//持たれている状態かどうかを返す
 	bool IsHeld() const { return CurrentState == EThrowableState::Held; }
+	//ロックオン状態かどうかを返す
+	bool HasLockOn() const { return LockOn.HasTarget(); }
 
 protected:
 	virtual void BeginPlay() override;
@@ -52,6 +55,8 @@ private:
 	void UpdateThrownMovement(float DeltaTime);
 	//敵に当たった時の処理
 	void HitEnemy();
+	//指定位置に到達する放物線の初速を計算する
+	FVector CalcArcVelocity(const FVector& TargetLocation) const;
 
 protected:
 	//当たり判定
@@ -76,4 +81,6 @@ private:
 	FVector CurrentVelocity = FVector::ZeroVector;;
 	//時間計測用
 	float ElapsedTime = 0.0f;
+	//ロックオン中の敵
+	FThrowableLockOn LockOn;
 };
