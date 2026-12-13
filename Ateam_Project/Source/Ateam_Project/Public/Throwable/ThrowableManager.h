@@ -46,6 +46,11 @@ private:
 	void HandleInteract();
 	//持っているアイテムを投げる
 	void Throw();
+	//持っているアイテムが破棄された時に呼ばれる
+	UFUNCTION()
+	void HandleHeldObjectDestroyed(AActor* DestroyedActor);
+	//持っているアイテムが有効かどうか（破棄中も無効扱い）
+	bool IsHeldObjectValid() const;
 
 protected:
 	//プレイヤー

@@ -17,6 +17,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Throwable|投擲速度")
 	float MoveSpeed = 500.0f;
 
+	//投げた時の上向き角度
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Throwable|放物線")
+	float ThrowPitch = 30.0f;
+
+	//重力加速度
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Throwable|放物線")
+	float Gravity = 980.0f;
+
 	//持たれてから消えるまでの時間
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Throwable|生存時間")
 	float MaxHoldTime = 5.0f;

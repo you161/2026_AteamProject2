@@ -25,6 +25,8 @@ AThrowableObject::AThrowableObject()
 	SetRootComponent(SphereCollision);
 	SphereCollision->InitSphereRadius(DefaultCollisionRadius);
 	SphereCollision->SetCollisionProfileName(ThrowableCollisionProfile);
+	SphereCollision->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+	SphereCollision->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
 
 	//メッシュを生成してルートにアタッチする
 	MeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MeshComponent"));
@@ -49,10 +51,17 @@ void AThrowableObject::Tick(float DeltaTime)
 	{
 		ElapsedTime += DeltaTime;
 
+		if (!IsValid(ThrowableData))
+		{
+			UE_LOG(LogThrowable, Error, TEXT("ThrowableData is null in AThrowableObject::Tick"));
+			return;
+		}
+
 		//生存時間がMaxHoldTimeを超えたら消す
 		if (ElapsedTime >= ThrowableData->MaxHoldTime)
 		{
 			Destroy();
+			return;
 		}
 	}
 
@@ -70,6 +79,12 @@ void AThrowableObject::OnPickedUp(AActor* Holder)
 {
 	if (CurrentState != EThrowableState::Pickable || !IsValid(Holder))
 	{
+		return;
+	}
+
+	if (!IsValid(ThrowableData))
+	{
+		UE_LOG(LogThrowable, Error, TEXT("ThrowableData is null in AThrowableObject::OnPickedUp"));
 		return;
 	}
 
@@ -91,13 +106,23 @@ void AThrowableObject::OnThrown(const FVector& Direction)
 		return;
 	}
 
+	if (!IsValid(ThrowableData))
+	{
+		UE_LOG(LogThrowable, Error, TEXT("ThrowableData is null in AThrowableObject::OnThrown"));
+		return;
+	}
+
 	//アタッチを外す
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 
 	CurrentState = EThrowableState::Thrown;
 	HolderPawn.Reset();
 
-	CurrentDirection = Direction.GetSafeNormal();
+	const FVector Forward = Direction.GetSafeNormal2D();
+	const float Rad = FMath::DegreesToRadians(ThrowableData->ThrowPitch);
+	const FVector LaunchDir = Forward * FMath::Cos(Rad) + FVector::UpVector * FMath::Sin(Rad);
+
+	CurrentVelocity = LaunchDir * ThrowableData->MoveSpeed;
 
 	//投げた時点ですでに敵と重なっていたらヒット扱いにする
 	TArray<AActor*> OverlappingActors;
@@ -123,9 +148,24 @@ void AThrowableObject::UpdateThrownMovement(float DeltaTime)
 		return;
 	}
 
-	//移動させる
-	const FVector Delta = CurrentDirection * ThrowableData->MoveSpeed * DeltaTime;
-	AddActorWorldOffset(Delta, false);
+	CurrentVelocity.Z -= ThrowableData->Gravity * DeltaTime;
+
+	FHitResult Hit;
+	AddActorWorldOffset(CurrentVelocity * DeltaTime, true, &Hit);
+
+	if (Hit.bBlockingHit)
+	{
+		AActor* HitActor = Hit.GetActor();
+		if (IsValid(HitActor) && HitActor->IsA<AEnemyActor>())
+		{
+			HitEnemy();
+		}
+		else
+		{
+			Destroy();
+		}
+		return;
+	}
 }
 
 //敵に当たった時の処理

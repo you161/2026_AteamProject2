@@ -44,18 +44,75 @@ void AThrowableManager::PickUp()
 		return;
 	}
 
-	if (!IsValid(HeldObject))
+	if (IsHeldObjectValid())
 	{
-		AThrowableObject* NewObject = ThrowableObjectSpawner->SpawnObject(Player, this);
-		HeldObject = NewObject;
-		HeldObject->OnPickedUp(Player);
+		return;
 	}
+
+	AThrowableObject* NewObject = ThrowableObjectSpawner->SpawnObject(Player, this);
+	//生成失敗時にnullptrアクセスでクラッシュしないようにする
+	if (!IsValid(NewObject))
+	{
+		return;
+	}
+
+	HeldObject = NewObject;
+	HeldObject->OnDestroyed.AddDynamic(this, &AThrowableManager::HandleHeldObjectDestroyed);
+	HeldObject->OnPickedUp(Player);
+}
+
+//持っているアイテムが破棄された時の処理
+void AThrowableManager::HandleHeldObjectDestroyed(AActor* DestroyedActor)
+{
+	if (DestroyedActor == HeldObject)
+	{
+		HeldObject = nullptr;
+	}
+}
+
+bool AThrowableManager::IsHeldObjectValid() const
+{
+	return IsValid(HeldObject) && !HeldObject->IsActorBeingDestroyed();
 }
 
 //投げたアイテムが敵に当たったことを通知する
 void AThrowableManager::NotifyHitEnemy()
 {
 	OnHitEnemy.Broadcast();
+}
+
+//投擲入力が来た時の処理
+void AThrowableManager::HandleInteract()
+{
+	if (IsHeldObjectValid())
+	{
+		Throw();
+	}
+	else
+	{
+		PickUp();
+	}
+}
+
+//持っているアイテムを投げる
+void AThrowableManager::Throw()
+{
+	if (!IsHeldObjectValid() || !IsValid(Player))
+	{
+		return;
+	}
+
+	//投げた後に破棄されても通知が来ないよう購読を外す
+	HeldObject->OnDestroyed.RemoveDynamic(this, &AThrowableManager::HandleHeldObjectDestroyed);
+	HeldObject->OnThrown(Player->GetActorForwardVector());
+	HeldObject = nullptr;
+
+	OnThrowStarted.Broadcast();
+}
+
+bool AThrowableManager::HasThrowable() const
+{
+	return IsHeldObjectValid();
 }
 
 //InputManagerを取得して投擲入力を購読する
@@ -78,38 +135,4 @@ void AThrowableManager::InitializeInputManager()
 	}
 
 	InputManager->OnInteract.AddUObject(this, &AThrowableManager::HandleInteract);
-}
-
-//投擲入力が来た時の処理
-void AThrowableManager::HandleInteract()
-{
-	if (IsValid(HeldObject))
-	{
-		Throw();
-	}
-	else
-	{
-		PickUp();
-	}
-}
-
-//持っているアイテムを投げる
-void AThrowableManager::Throw()
-{
-	if (!IsValid(HeldObject) || !IsValid(Player))
-	{
-		return;
-	}
-
-	//投げた時の個数はアイテム自身に持たせる
-	HeldObject->OnThrown(Player->GetActorForwardVector());
-	HeldObject = nullptr;
-
-	//投げたことを通知する
-	OnThrowStarted.Broadcast();
-}
-
-bool AThrowableManager::HasThrowable() const
-{
-	return IsValid(HeldObject);
 }

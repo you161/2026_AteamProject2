@@ -72,8 +72,8 @@ private:
 	EThrowableState CurrentState = EThrowableState::Pickable;
 	//持っているプレイヤー
 	TWeakObjectPtr<APlayerPawn> HolderPawn = nullptr;
-	//飛んでいく方向
-	FVector CurrentDirection = FVector::ZeroVector;
+	//飛んでいく速度
+	FVector CurrentVelocity = FVector::ZeroVector;;
 	//時間計測用
 	float ElapsedTime = 0.0f;
 };
