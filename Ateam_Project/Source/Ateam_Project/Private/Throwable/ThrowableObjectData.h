@@ -43,4 +43,12 @@ public:
 	//ロックオン時に狙う高さの補正
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Throwable|ロックオン")
 	float AimHeightOffset = 0.0f;
+
+	//点滅開始までの時間
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Throwable|点滅", meta = (ClampMin = "0.0"))
+	float BlinkStartTime = 2.0f;
+
+	//爆発の判定半径
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Throwable|爆発", meta = (ClampMin = "0.0"))
+	float ExplosionRadius = 300.0f;
 };

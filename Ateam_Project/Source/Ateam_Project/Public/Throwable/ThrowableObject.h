@@ -11,6 +11,7 @@ class UThrowableObjectData;
 class AThrowableManager;
 class APlayerPawn;
 class UStaticMeshComponent;
+class UBombBlinkComponent;
 
 /**
  * 投げることができるアイテム。
@@ -53,10 +54,10 @@ protected:
 private:
 	//指定方向に飛んでいく処理
 	void UpdateThrownMovement(float DeltaTime);
-	//敵に当たった時の処理
-	void HitEnemy();
 	//指定位置に到達する放物線の初速を計算する
 	FVector CalcArcVelocity(const FVector& TargetLocation) const;
+	//爆発して、範囲内に敵がいればダメージを通知する
+	void Explode();
 
 protected:
 	//当たり判定
@@ -71,6 +72,9 @@ protected:
 	//メッシュ
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThrowableObject|Mesh")
 	TObjectPtr<UStaticMeshComponent> MeshComponent = nullptr;
+	//点滅コンポーネント
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThrowableObject|Blink")
+	TObjectPtr<UBombBlinkComponent> BlinkComponent = nullptr;
 
 private:
 	//現在の状態
@@ -83,4 +87,8 @@ private:
 	float ElapsedTime = 0.0f;
 	//ロックオン中の敵
 	FThrowableLockOn LockOn;
+	//点滅開始済みかどうか
+	bool bBlinkStarted = false;
+	//二重に爆発しないためのフラグ
+	bool bHasExploded = false;
 };

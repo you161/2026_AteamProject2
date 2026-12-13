@@ -1,11 +1,14 @@
 #include "Throwable/ThrowableObject.h"
-#include "Components/SphereComponent.h"
 #include "Throwable/ThrowableObjectData.h"
 #include "Throwable/ThrowableManager.h"
-#include "Player/PlayerPawn.h"
+#include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Component/BombBlinkComponent.h"
+#include "Player/PlayerPawn.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+
 
 namespace
 {
@@ -33,6 +36,8 @@ AThrowableObject::AThrowableObject()
 	MeshComponent->SetupAttachment(SphereCollision);
 	//当たり判定はSphereCollisionが担当するのでメッシュ側は無効にする
 	MeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	BlinkComponent = CreateDefaultSubobject<UBombBlinkComponent>(TEXT("BlinkComponent"));
 }
 
 void AThrowableObject::BeginPlay()
@@ -60,8 +65,16 @@ void AThrowableObject::Tick(float DeltaTime)
 		//生存時間がMaxHoldTimeを超えたら消す
 		if (ElapsedTime >= ThrowableData->MaxHoldTime)
 		{
-			Destroy();
+			Explode();
 			return;
+		}
+
+		//残り時間が少なくなったら点滅を開始する
+		const float Remaining = ThrowableData->MaxHoldTime - ElapsedTime;
+		if (!bBlinkStarted && Remaining <= ThrowableData->BlinkStartTime)
+		{
+			bBlinkStarted = true;
+			BlinkComponent->StartBlink(Remaining);
 		}
 
 		//持っている間はロックオンを更新する
@@ -121,6 +134,9 @@ void AThrowableObject::OnThrown(const FVector& Direction)
 	CurrentState = EThrowableState::Thrown;
 	HolderPawn.Reset();
 
+	//投げたら点滅を止める
+	BlinkComponent->StopBlink();
+
 	AActor* Target = LockOn.GetTarget();
 
 	if (IsValid(Target))
@@ -148,7 +164,7 @@ void AThrowableObject::OnThrown(const FVector& Direction)
 	{
 		if (IsValid(Actor) && Actor->ActorHasTag(ThrowableData->TargetTag))
 		{
-			HitEnemy();
+			Explode();
 			return;
 		}
 	}
@@ -175,16 +191,7 @@ void AThrowableObject::UpdateThrownMovement(float DeltaTime)
 
 	if (Hit.bBlockingHit)
 	{
-		AActor* HitActor = Hit.GetActor();
-		if (IsValid(HitActor) && HitActor->ActorHasTag(ThrowableData->TargetTag))
-		{
-			HitEnemy();
-		}
-		else
-		{
-			Destroy();
-		}
-		return;
+		Explode();
 	}
 }
 
@@ -207,15 +214,40 @@ FVector AThrowableObject::CalcArcVelocity(const FVector& TargetLocation) const
 	return Velocity;
 }
 
-//敵に当たった時の処理
-void AThrowableObject::HitEnemy()
+//爆発処理
+void AThrowableObject::Explode()
 {
-	if (IsValid(ThrowableManager))
+	if (bHasExploded || !IsValid(ThrowableData))
 	{
-		ThrowableManager->NotifyHitEnemy();
+		return;
+	}
+	bHasExploded = true;
+
+	TArray<TEnumAsByte<EObjectTypeQuery>> ObjectTypes;
+	ObjectTypes.Add(UEngineTypes::ConvertToObjectType(ECC_Pawn));
+	ObjectTypes.Add(UEngineTypes::ConvertToObjectType(ECC_WorldDynamic));
+
+	TArray<AActor*> ActorsToIgnore;
+	ActorsToIgnore.Add(this);
+
+	TArray<AActor*> HitActors;
+	UKismetSystemLibrary::SphereOverlapActors(
+		this, GetActorLocation(), ThrowableData->ExplosionRadius,
+		ObjectTypes, nullptr, ActorsToIgnore, HitActors);
+
+	//敵がいれば1回だけ通知する
+	for (const AActor* Actor : HitActors)
+	{
+		if (IsValid(Actor) && Actor->ActorHasTag(ThrowableData->TargetTag))
+		{
+			if (IsValid(ThrowableManager))
+			{
+				ThrowableManager->NotifyHitEnemy();
+			}
+			break;
+		}
 	}
 
-	//同じフレームに複数回当たらないようにする
 	SetActorEnableCollision(false);
 	Destroy();
 }
@@ -244,7 +276,6 @@ void AThrowableObject::OnOverlap(
 	//投げられている間に敵と重なったら当たったことを通知して消える
 	if (CurrentState == EThrowableState::Thrown && OtherActor->ActorHasTag(ThrowableData->TargetTag))
 	{
-		HitEnemy();
-		return;
+		Explode();
 	}
 }
