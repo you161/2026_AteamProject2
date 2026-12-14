@@ -3,9 +3,9 @@
 
 #include "Enemy/FallActor.h"
 #include "Kismet/GameplayStatics.h"
+#include "DrawDebugHelpers.h"
 #include "Components/BoxComponent.h"
 #include "Enemy/EnemyActor.h"
-#include "Enemy/AttackZone.h"
 #include "Enemy/EnemyManager.h"
 
 AFallActor::AFallActor()
@@ -19,23 +19,58 @@ void AFallActor::BeginPlay()
 	Super::BeginPlay();
 
 	EnemyActor = Cast<AEnemyActor>(GetOwner());
+	if (IsValid(EnemyActor))
+	{
+		MaxActorSize = EnemyActor->GetAttackActorSize();
+		FallSpeed = EnemyActor->GetAttackMoveSpeed();
+	}
 
-	SetBoxCollision();
+	BoxCollision = FindComponentByClass<UBoxComponent>();
+	if (IsValid(BoxCollision))
+	{
+		BoxCollision->OnComponentBeginOverlap.AddDynamic(this, &AFallActor::OnOverlapBegin);
+	}
 
-	MoveActive();
-	
-	FVector StartLocation = GetActorLocation();
-	StartLocation.Z = FallHeight;
-	SetActorLocation(StartLocation);
-
-	countTime = 0.0f;
-	FallTime = 0.0f;
-
-	EnemyManager = Cast<AEnemyManager>(UGameplayStatics::GetActorOfClass(GetWorld(),AEnemyManager::StaticClass()));
-
+	EnemyManager = Cast<AEnemyManager>(UGameplayStatics::GetActorOfClass(GetWorld(), AEnemyManager::StaticClass()));
 	if (!IsValid(EnemyManager))
 	{
 		UE_LOG(LogTemp, Error, TEXT("EnemyManager is null in FallActor"));
+	}
+
+	// 生成時の高さを設定
+	StartLocation = GetActorLocation();
+	StartLocation.Z = FallHeight;
+	SetActorLocation(StartLocation);
+
+	TargetLocation = GetActorLocation();
+
+	countTime = 0.0f;
+	bIsFalling = false;
+
+	TArray<FHitResult> HitResult;
+	FVector StartTrace = StartLocation;
+	FVector EndTrace = StartTrace + (FVector(0.f, 0.f, -1.f) * 10000.0f);
+
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(this);
+
+	// マルチライントレースの実行
+	bool bIsHit = GetWorld()->LineTraceMultiByChannel(HitResult, StartTrace, EndTrace, ECC_Visibility, QueryParams);
+	if (!bIsHit)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("LineTrace is null in FallActor."));
+		return ;
+	}
+
+	for (FHitResult& Hit : HitResult)
+	{
+		UPrimitiveComponent* HitComp = Hit.GetComponent();
+
+		if (IsValid(HitComp) && HitComp->ComponentHasTag(TEXT("floor")))
+		{
+			TargetLocation.Z = Hit.Location.Z;
+			TargetScale = FVector(MaxActorSize, MaxActorSize, 1.0f);
+		}
 	}
 }
 
@@ -45,27 +80,21 @@ void AFallActor::Tick(float DeltaTime)
 
 	countTime += DeltaTime;
 
-	Falling(DeltaTime);
-}
-
-void AFallActor::SetBoxCollision()
-{
-	BoxCollision = FindComponentByClass<UBoxComponent>();
-	if (BoxCollision != nullptr)
+	if (!bIsFalling)
 	{
-		BoxCollision->OnComponentBeginOverlap.AddDynamic(this, &AFallActor::OnOverlapBegin);
+		TickSize();
 	}
 	else
 	{
-		UE_LOG(LogTemp, Warning, TEXT("BoxCollision is not set in FallActor"));
+		Falling(DeltaTime);
 	}
 }
 
-void AFallActor::Falling(float DeltaTime)
+void AFallActor::TickSize()
 {
-	double size = FMath::Clamp(countTime / WiteTime, 0.0f, 1.0f);
+	double Alpha = FMath::Clamp(countTime / WiteTime, 0.0f, 1.0f);
 
-	double actorSize = FMath::Max(size - 0.3, 0.0f) * 2.0;
+	double actorSize = FMath::Max(Alpha - 0.3, 0.0f) * 2.0;
 	if (actorSize >= 1.0) actorSize = 1.0;
 	else if (actorSize >= 0.9) actorSize = 0.9;
 	else if (actorSize >= 0.8) actorSize = 0.8;
@@ -73,15 +102,29 @@ void AFallActor::Falling(float DeltaTime)
 
 	SetActorScale3D(FVector(MaxActorSize, MaxActorSize, MaxActorSize) * actorSize);
 
-	FVector currentLocation = GetActorLocation();
-
-	if (countTime > WiteTime)
+	if (Alpha >= 1.0f)
 	{
-		FallTime += DeltaTime;
-		currentLocation.Z -= FallSpeed * 0.5f * 9.80665f * FallTime * FallTime;
+		ShadowActor = GetWorld()->SpawnActor<AActor>(ShadowClass, FTransform(FQuat::Identity, TargetLocation, TargetScale));
+		bIsFalling = true;
+		countTime = 0.0f;
 	}
+}
 
-	SetActorLocation(currentLocation);
+void AFallActor::Falling(const float DeltaTime)
+{
+	float Alpha = FMath::Clamp(countTime / FallTime, 0.0f, 1.0f);
+
+	FVector NewLocation = FMath::Lerp(StartLocation, ShadowActor->GetActorLocation(), Alpha);
+	SetActorLocation(NewLocation);
+
+	FVector MaxScale = FMath::Lerp(FVector::Zero(), TargetScale, Alpha);
+	ShadowActor->SetActorScale3D(MaxScale);
+
+	if (Alpha >= 1.0f)
+	{
+		ShadowActor->Destroy();
+		this->Destroy();
+	}
 }
 
 UFUNCTION()
@@ -102,32 +145,8 @@ void AFallActor::OnOverlapBegin(
 				EnemyManager->NotifyHitPlayer(EEnemyAttackType::Normal);
 			}
 
-
-			ZoneActor->Destroy();
+			ShadowActor->Destroy();
 			Destroy();
 		}
-
-		if (OtherComp->ComponentHasTag(TEXT("Zone")))
-		{
-			if (ZoneActor->GetIsHitPlayer())
-			{
-				if (IsValid(EnemyManager))
-				{
-					EnemyManager->NotifyHitPlayer(EEnemyAttackType::Normal);
-				}
-			}
-			ZoneActor->Destroy();
-			Destroy();
-		}
-	}
-}
-
-void AFallActor::MoveActive()
-{
-	if (IsValid(EnemyActor))
-	{
-		ZoneActor = EnemyActor->GetZoneActor();
-		MaxActorSize = EnemyActor->GetAttackActorSize();
-		FallSpeed = EnemyActor->GetAttackMoveSpeed();
 	}
 }
