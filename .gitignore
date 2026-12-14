@@ -10,29 +10,6 @@
 *.xcodeproj
 *.xcworkspace
 
-*.slo
-*.lo
-*.o
-*.obj
-*.gch
-*.pch
-*.mod
-*.lai
-*.la
-*.a
-*.lib
-*.exp
-*.ilk
-
-*.exe
-*.out
-*.app
-*.ipa
-
-*.so
-*.dylib
-*.dll
-
 *.pdb
 
 Saved/
@@ -52,6 +29,6 @@ Build/*/**
 **/Binaries/*
 !**/Binaries/Win64/
 **/Binaries/Win64/*
-
-!**/Binaries/Win64/UnrealEditor-Ateam_Project.dll
+!**/Binaries/Win64/UnrealEditor-*.dll
 !**/Binaries/Win64/UnrealEditor.modules
+!**/Binaries/Win64/*.target
