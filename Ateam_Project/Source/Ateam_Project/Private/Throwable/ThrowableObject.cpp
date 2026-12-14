@@ -28,8 +28,8 @@ AThrowableObject::AThrowableObject()
 	SetRootComponent(SphereCollision);
 	SphereCollision->InitSphereRadius(DefaultCollisionRadius);
 	SphereCollision->SetCollisionProfileName(ThrowableCollisionProfile);
-	SphereCollision->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
-	SphereCollision->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
+	SphereCollision->SetCollisionResponseToAllChannels(ECR_Overlap);
+	SphereCollision->SetCollisionResponseToChannel(ECC_GameTraceChannel1, ECR_Block);
 
 	//メッシュを生成してルートにアタッチする
 	MeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MeshComponent"));
@@ -50,6 +50,7 @@ void AThrowableObject::BeginPlay()
 	bCanCountElapsedTime = false;
 	bBlinkStarted = false;
 	bHasExploded = false;
+	bIsLanded = false;
 }
 
 //持ったまま爆発した場合もマーカーを消す
@@ -63,7 +64,7 @@ void AThrowableObject::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (CurrentState == EThrowableState::Held)
+	if (IsValid(ThrowableData) && CurrentState == EThrowableState::Held)
 	{
 		//持っている間はロックオンを更新する
 		LockOn.Update(this, GetActorLocation(), ThrowableData->LockOnRange, ThrowableData->TargetTag);
@@ -167,7 +168,7 @@ void AThrowableObject::OnThrown(const FVector& Direction)
 //投げられて指定方向に飛んでいく処理
 void AThrowableObject::UpdateThrownMovement(float DeltaTime)
 {
-	if (CurrentState != EThrowableState::Thrown)
+	if (CurrentState != EThrowableState::Thrown || bIsLanded)
 	{
 		return;
 	}
@@ -185,6 +186,8 @@ void AThrowableObject::UpdateThrownMovement(float DeltaTime)
 
 	if (Hit.bBlockingHit)
 	{
+		bIsLanded = true;
+		CurrentVelocity = FVector::ZeroVector;
 		bCanCountElapsedTime = true;
 	}
 }

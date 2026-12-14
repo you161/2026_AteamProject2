@@ -99,4 +99,6 @@ private:
 	bool bBlinkStarted = false;
 	//二重に爆発しないためのフラグ
 	bool bHasExploded = false;
+	//地面に着地したかどうか
+	bool bIsLanded = false;
 };
