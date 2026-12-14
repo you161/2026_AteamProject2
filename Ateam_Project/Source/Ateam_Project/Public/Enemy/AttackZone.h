@@ -6,8 +6,9 @@
 #include "GameFramework/Actor.h"
 #include "AttackZone.generated.h"
 
-class AEnemyActor;
 class USphereComponent;
+class AEnemyActor;
+class AEnemyManager;
 
 UCLASS()
 class ATEAM_PROJECT_API AAttackZone : public AActor
@@ -22,8 +23,10 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	void TickZone();
+	void TickDamage();
 
 	UFUNCTION()
 	void OnOverlapBegin(
@@ -46,13 +49,20 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settings")
 	float SetTime = 0.05f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settings")
+	float DamageInterval = 1.0f;
 
 private:
-	FTimerHandle TimerHandle;
+	TObjectPtr<AEnemyManager> EnemyManager = nullptr;
+	FTimerHandle SizeTimerHandle;
+	FTimerHandle DamageTimerHandle;
+	FTimerHandle DestroyTimerHandle;
+
 	FVector MaxActorSize = FVector::Zero();
 	float MaxSphereRadius = 0.0f;
+
 	float ZoneSize = 0.0f;
 	float countTime = 0.0f;
-	bool bIsValid = false;
+
 	bool bIsHitPlayer = false;
 };

@@ -90,10 +90,6 @@ void AEnemyActor::Tick(float DeltaTime)
 		// 攻撃を呼び出す
 		SpawnAttackActor();
 		break;
-
-	case EEnemyState::Move:
-		Move(DeltaTime);
-		break;
 	}
 }
 
@@ -122,12 +118,6 @@ void AEnemyActor::SetObjects()
 	if (!IsValid(FallActor))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("FallActor is not set in EnemyActor."));
-		bIsValid = false;
-	}
-
-	if (!IsValid(AttackZone))
-	{
-		UE_LOG(LogTemp, Warning, TEXT("AttackZone is not set in EnemyActor."));
 		bIsValid = false;
 	}
 }
@@ -214,7 +204,7 @@ void AEnemyActor::AdvanceTurnMove(TArray<FVector> TLocation)
 			FActorSpawnParameters SpawnParams;
 			SpawnParams.Owner = this;
 
-			Location.Z = FMath::RandRange(0.0, EnemyData->AttackDistance.Z) + GetActorLocation().Z;
+			Location.Z = OffsetZ + FMath::RandRange(0.0, EnemyData->AttackDistance.Z) + GetActorLocation().Z;
 			TurnMoveArray.Add(GetWorld()->SpawnActor<ATurnMoveActor>(TurnMoveActor, FTransform(Location), SpawnParams));
 		}
 	}
@@ -287,27 +277,6 @@ void AEnemyActor::SpawnAttackActor()
 				break;
 			}
 
-			FHitResult HitResult;
-			FVector StartTrace = ZoneLocation;
-			FVector EndTrace = StartTrace + (FVector(0.f, 0.f, 0.f) * 10000.0f);
-			FCollisionQueryParams QueryParams;
-			QueryParams.AddIgnoredActor(this);
-			QueryParams.AddIgnoredActor(PlayerPawn);
-
-			// ライントレースの実行
-			bool bIsHit = GetWorld()->LineTraceSingleByChannel(HitResult, StartTrace, EndTrace, ECC_Visibility, QueryParams);
-
-			if (bIsHit)
-			{
-				ZoneLocation = HitResult.Location;
-			}
-			else
-			{
-				ZoneLocation.Z = GroundActor->GetActorLocation().Z + GroundActor->GetActorScale3D().Z * 100 * 0.5f;
-			}
-
-			ZoneActor = GetWorld()->SpawnActor<AAttackZone>(AttackZone, FTransform(ZoneLocation), SpawnParams);
-
 			if (!Item.bIsFalling)
 			{
 				if (TurnMoveArray.Num() != 0)
@@ -333,47 +302,6 @@ void AEnemyActor::SpawnAttackActor()
 	if (bIsReset)
 	{
 		ResetAttack();
-	}
-}
-
-void AEnemyActor::Move(float DeltaTime)
-{
-	if (EnemyState == EEnemyState::Move)
-	{
-		FVector CurrentLocation = GetActorLocation();
-
-		float DistanceToTarget = FVector::Dist2D(CurrentLocation, TargetLocation);
-
-		if (DistanceToTarget <= 25.0f)
-		{
-			EnemyState = EEnemyState::Ready;
-			FVector Forward = CenterLocation - TargetLocation;
-			FRotator Rotator = Forward.GetSafeNormal().Rotation();
-			SetActorRotation(Rotator);
-			ResetAttack();
-		}
-		else
-		{
-			// 角度を時間経過とともに進める
-			CurrentAngle += AngleSpeed * DeltaTime;
-
-			// 新しい位置を計算
-			FVector NewLocation = GetActorLocation();
-			NewLocation.X = CenterLocation.X + Radius * cos(CurrentAngle);
-			NewLocation.Y = CenterLocation.Y + Radius * sin(CurrentAngle);
-
-			SetActorLocation(NewLocation, false, nullptr, ETeleportType::TeleportPhysics);
-
-			float FutureAngle = CurrentAngle + 0.01f;
-			FVector FutureLocation;
-			FutureLocation.X = CenterLocation.X + Radius * cos(FutureAngle);
-			FutureLocation.Y = CenterLocation.Y + Radius * sin(FutureAngle);
-			FutureLocation.Z = NewLocation.Z;
-
-			// 現在地から未来の位置へ向かう回転を計算して適用
-			FRotator TargetRotation = UKismetMathLibrary::FindLookAtRotation(NewLocation, FutureLocation);
-			SetActorRotation(TargetRotation);
-		}
 	}
 }
 
@@ -437,9 +365,9 @@ void AEnemyActor::OnOverlapBegin(
 	}
 }
 
-TObjectPtr<AAttackZone> AEnemyActor::GetZoneActor()
+FVector AEnemyActor::GetPlayerLocation()
 {
-	return ZoneActor;
+	return PlayerPawn->GetActorLocation();
 }
 
 FRotator AEnemyActor::GetActorRotator()
@@ -465,26 +393,4 @@ float AEnemyActor::GetAttackMoveSpeed()
 float AEnemyActor::GetAttackRotationSpeed()
 {
 	return AttackRotationSpeed;
-}
-
-void AEnemyActor::SetMoveActive()
-{
-	ResetAttack();
-	EnemyState = EEnemyState::Move;
-
-	if (GroundActor)
-	{
-		FVector CurrentLocation = GetActorLocation();
-
-		CenterLocation = GroundActor->GetActorLocation();
-		CenterLocation.Z = GetActorLocation().Z;
-
-		TargetLocation.X = CurrentLocation.Y;
-		TargetLocation.Y = CurrentLocation.X;
-		TargetLocation.Z = CurrentLocation.Z;
-
-		Radius = FVector::Dist2D(CenterLocation, CurrentLocation);
-
-		CurrentAngle = atan2(CurrentLocation.Y - CenterLocation.Y, CurrentLocation.X - CenterLocation.X);
-	}
 }

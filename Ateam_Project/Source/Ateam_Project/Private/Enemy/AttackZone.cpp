@@ -2,8 +2,10 @@
 
 
 #include "Enemy/AttackZone.h"
+#include "Kismet/GameplayStatics.h"
 #include "Components/SphereComponent.h"
 #include "Enemy/EnemyActor.h"
+#include "Enemy/EnemyManager.h"
 
 AAttackZone::AAttackZone()
 {
@@ -15,7 +17,12 @@ void AAttackZone::BeginPlay()
 {
 	Super::BeginPlay();
 
-	TObjectPtr<AEnemyActor> EnemyActor = Cast<AEnemyActor>(GetOwner());
+	EnemyManager = Cast<AEnemyManager>(UGameplayStatics::GetActorOfClass(GetWorld(), AEnemyManager::StaticClass()));
+	if (!IsValid(EnemyManager))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("EnemyManager is null in AttackZone."));
+		return ;
+	}
 
 	SphereComp = FindComponentByClass<USphereComponent>();
 	if (IsValid(SphereComp))
@@ -25,28 +32,41 @@ void AAttackZone::BeginPlay()
 	}
 
 	bIsHitPlayer = false;
-	bIsValid = true;
-	if (IsValid(EnemyActor))
-	{
-		ZoneSize = EnemyActor->GetAttackZoneSize();
-		MaxActorSize = FVector(ZoneSize, ZoneSize, 1.0f);
-		MaxSphereRadius = SphereComp->GetScaledSphereRadius() * ZoneSize;
 
-		SphereComp->SetRelativeScale3D(FVector::Zero());
-
-		GetWorld()->GetTimerManager().SetTimer(TimerHandle, this, &AAttackZone::TickZone, 0.01f, true);
-	}
-	else
+	// 生成元を取得
+	TObjectPtr<AEnemyActor> EnemyActor = Cast<AEnemyActor>(GetOwner());
+	// 攻撃情報の取得
+	if (!IsValid(EnemyActor))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("EnemyActor is not set owner in AttackZone."));
-		bIsValid = false;
+		return;
 	}
+	ZoneSize = EnemyActor->GetAttackZoneSize();
+	MaxActorSize = FVector(ZoneSize, ZoneSize, 1.0f);
+	MaxSphereRadius = SphereComp->GetScaledSphereRadius() * ZoneSize;
+	
+	SphereComp->SetRelativeScale3D(FVector::Zero());
+			
+	// 設定サイズまで拡大
+	GetWorld()->GetTimerManager().SetTimer(SizeTimerHandle, this, &AAttackZone::TickZone, 0.01f, true);
 }
 
 void AAttackZone::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+}
+
+void AAttackZone::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UWorld* World = GetWorld())
+	{
+		FTimerManager& TimerManager = World->GetTimerManager();
+		TimerManager.ClearTimer(SizeTimerHandle);
+		TimerManager.ClearTimer(DamageTimerHandle);
+	}
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void AAttackZone::TickZone()
@@ -63,8 +83,13 @@ void AAttackZone::TickZone()
 
 	if (Alpha >= 1.0f)
 	{
-		GetWorld()->GetTimerManager().ClearTimer(TimerHandle);
+		GetWorld()->GetTimerManager().ClearTimer(SizeTimerHandle);
 	}
+}
+
+void AAttackZone::TickDamage()
+{
+	EnemyManager->NotifyHitPlayer(EEnemyAttackType::Normal);
 }
 
 void AAttackZone::OnOverlapBegin(
@@ -77,9 +102,10 @@ void AAttackZone::OnOverlapBegin(
 {
 	if (OtherActor && OtherActor != this)
 	{
-		if (OtherComp->ComponentHasTag(TEXT("Player")))
+		if (OtherComp && OtherComp->ComponentHasTag(TEXT("Player")))
 		{
-			bIsHitPlayer = true;
+			GetWorld()->GetTimerManager().SetTimer(DamageTimerHandle, this, &AAttackZone::TickDamage, DamageInterval, true);
+			//bIsHitPlayer = true;
 		}
 	}
 }
@@ -92,9 +118,10 @@ void AAttackZone::OnOverlapEnd(
 {
 	if (OtherActor && OtherActor != this)
 	{
-		if (OtherComp->ComponentHasTag(TEXT("Player")))
+		if (OtherComp && OtherComp->ComponentHasTag(TEXT("Player")))
 		{
-			bIsHitPlayer = false;
+			GetWorld()->GetTimerManager().ClearTimer(DamageTimerHandle);
+			//bIsHitPlayer = false;
 		}
 	}
 }

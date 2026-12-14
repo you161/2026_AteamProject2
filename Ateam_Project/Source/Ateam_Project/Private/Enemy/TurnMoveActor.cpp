@@ -3,7 +3,7 @@
 
 #include "Enemy/TurnMoveActor.h"
 #include "Kismet/GameplayStatics.h"
-#include "Components/BoxComponent.h"
+#include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Enemy/EnemyActor.h"
 #include "Enemy/AttackZone.h"
@@ -13,34 +13,38 @@ ATurnMoveActor::ATurnMoveActor()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	BoxComp = CreateDefaultSubobject<UBoxComponent>(TEXT("BoxCollision"));
-	RootComponent = BoxComp;
-	BoxComp->SetBoxExtent(FVector(50.f, 50.f, 50.f));
-	BoxComp->SetCollisionProfileName(TEXT("Trigger"));
-
-	BoxComp->OnComponentBeginOverlap.AddDynamic(this, &ATurnMoveActor::OnOverlapBegin);
-
 }
 
 void ATurnMoveActor::BeginPlay()
 {
 	Super::BeginPlay();
 
-	EnemyActor = Cast<AEnemyActor>(GetOwner());
-
-	BaseLocation = GetActorLocation();
-	StartLocation = BaseLocation;
-
-	TurnMoveState = ETurnMoveState::Spawn;
-	StartSize = GetActorScale3D();
-	bIsMove = false;
-
-	bIsValid = true;
 	EnemyManager = Cast<AEnemyManager>(UGameplayStatics::GetActorOfClass(GetWorld(), AEnemyManager::StaticClass()));
 	if (!IsValid(EnemyManager))
 	{
 		UE_LOG(LogTemp, Error, TEXT("EnemyManager is null in ATurnMoveActor"));
 	}
+
+	SphereComp = FindComponentByClass<USphereComponent>();
+	if (IsValid(SphereComp))
+	{
+		SphereComp->OnComponentBeginOverlap.AddDynamic(this, &ATurnMoveActor::OnOverlapBegin);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Error, TEXT("SphereComp is not set in ATurnMoveActor"));
+	}
+
+	EnemyActor = Cast<AEnemyActor>(GetOwner());
+
+	BaseLocation = GetActorLocation();
+	StartLocation = BaseLocation;
+	StartSize = GetActorScale3D();
+
+	TurnMoveState = ETurnMoveState::Spawn;
+
+	bIsMove = false;
+	bIsValid = true;
 }
 
 void ATurnMoveActor::Tick(float DeltaTime)
@@ -61,16 +65,9 @@ void ATurnMoveActor::Tick(float DeltaTime)
 		break;
 
 	case ETurnMoveState::Ready:
-		MoveDrift();
 		break;
 
 	case ETurnMoveState::Active:
-		if (ZoneActor->GetActorLocation().Z > GetActorLocation().Z)
-		{
-			ZoneActor->Destroy();
-			Destroy();
-		}
-
 		MoveTurn(DeltaTime);
 
 		Alpha = FMath::Clamp(countTime, 0.0f, 1.0f);
@@ -105,81 +102,71 @@ void ATurnMoveActor::MoveRoll()
 	SetActorRotation(Rotator);
 }
 
-// 待機しているときの動き
-void ATurnMoveActor::MoveDrift()
-{
-	if (!bIsMove)
-	{
-		// ランダムな目的地を作る
-		DriftLocation.X = FMath::RandRange(-DriftRange, DriftRange);
-		DriftLocation.Y = FMath::RandRange(-DriftRange, DriftRange);
-		DriftLocation.Z = FMath::RandRange(-DriftRange, DriftRange);
-		DriftLocation += BaseLocation;
-		bIsMove = true;
-	}
-
-	// 加速と減速のある移動
-	float Alpha = FMath::Clamp(countTime / DriftTime, 0.0f, 1.0f);
-	FVector CurrentLocation = FMath::Lerp(StartLocation, DriftLocation, Alpha);
-
-	if (Alpha >= 1.0f)
-	{
-		StartLocation = DriftLocation;
-		countTime = 0.0f;
-		bIsMove = false;
-	}
-
-	SetActorLocation(CurrentLocation);
-}
-
 void ATurnMoveActor::MoveTurn(float DeltaTime)
 {
-	FVector direction = ZoneActor->GetActorLocation() - GetActorLocation();
-	FVector forward = GetActorForwardVector().GetSafeNormal();
+	FVector CurrentLocation = GetActorLocation();
 
-	// 内積を求める(成す角)
-	float Dot = FVector::DotProduct(forward, direction.GetSafeNormal());
-	float theta = FMath::Acos(FMath::Clamp(Dot, -1.0f, 1.0f));
+	float Alpha = FMath::Clamp(countTime / MoveSpeedTime, 0.f, 1.f);
 
-	// 外積を求める
-	FVector Cross = FVector::CrossProduct(forward, direction.GetSafeNormal());
-	Cross.Normalize();
+	FVector NewLocation = CalculateQuadraticBezier(
+		StartLocation,					// 始点
+		StartLocation + ControlOffset,  // 中継点
+		TargetLocation,                 // 終点
+		Alpha							// 割合
+	);
+	SetActorLocation(NewLocation);
 
-	FRotator Rotator = GetActorRotation();
-	if (!Cross.IsNearlyZero() && GetActorLocation().X > ZoneActor->GetActorLocation().X)
+	FRotator NewRotator = (NewLocation - CurrentLocation).Rotation();
+	SetActorRotation(NewRotator);
+
+	if (Alpha >= 1)
 	{
-		float Alpha = FMath::Clamp(FMath::RadiansToDegrees(theta) / 180.0f, 0.0f, 1.0f);
-		float Angle = FMath::Lerp(RotationSpeed, theta, Alpha);
-
-		// クォータニオンを設定
-		FQuat Quaternion(Cross, Angle * DeltaTime);
-
-		// 回転を更新
-		AddActorWorldRotation(Quaternion);
-
-		// Rollをなくして横転しないように
-		Rotator = GetActorRotation();
-		Rotator.Roll = 0.0f;
+		SpawnAndDestroySelf();
 	}
-	// 角度が小さいなら目的地に回転させる
-	else
-	{
-		Rotator = direction.Rotation();
-	}
-
-	SetActorRotation(Rotator);
-	
-	AddActorWorldOffset(GetActorForwardVector() * MoveSpeed * DeltaTime);
 }
 
+void ATurnMoveActor::SpawnAndDestroySelf()
+{
+	//マルチライントレース
+	TArray<FHitResult> HitResult;
+	FVector StartTrace = GetActorLocation();
+	FVector EndTrace = StartTrace + TraceDistance;
+
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(this);
+
+	bool bIsHit = GetWorld()->LineTraceMultiByChannel(HitResult, StartTrace, EndTrace, ECC_Visibility, QueryParams);
+	if (!bIsHit)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("LineTrace is null in TurnMoveActor."));
+		this->Destroy();
+	}
+
+	for (FHitResult& Hit : HitResult)
+	{
+		UPrimitiveComponent* HitComp = Hit.GetComponent();
+
+		if (IsValid(HitComp) && HitComp->ComponentHasTag(TEXT("floor")))
+		{
+			FActorSpawnParameters SpawnParams;
+			SpawnParams.Owner = this;
+			GetWorld()->SpawnActor<AActor>(AttackZoneClass, FTransform(FQuat::Identity, Hit.Location), SpawnParams);
+		}
+	}
+
+	this->Destroy();
+}
+
+// ベジエ曲線の公式
 FVector ATurnMoveActor::CalculateQuadraticBezier(FVector P0, FVector P1, FVector P2, float T)
 {
 	// 2次ベジェ曲線の数式: B(t) = (1-t)^2 * P0 + 2(1-t)*t * P1 + t^2 * P2
+	// 3次ベジェ曲線の数式: B(t) = (1-t)^3 * P0 + 3(1-t)^2*t * P1 + 3(1-t)^2*t * P2 + t^3 * P3
 	float OneMinusT = 1.0f - T;
 
-	FVector Term0 = (OneMinusT * OneMinusT) * P0;
-	FVector Term1 = (2.0f * OneMinusT * T) * P1;
-	FVector Term2 = (T * T) * P2;
+	FVector Term0 = (OneMinusT * OneMinusT) * P0;  // 始点
+	FVector Term1 = (2.0f * OneMinusT * T) * P1;   // 中点１
+	FVector Term2 = (T * T) * P2;                  // 終点
 
 	return Term0 + Term1 + Term2;
 }
@@ -201,21 +188,12 @@ void ATurnMoveActor::OnOverlapBegin(
 				EnemyManager->NotifyHitPlayer(EEnemyAttackType::Normal);
 			}
 
-			ZoneActor->Destroy();
-			Destroy();
+			SpawnAndDestroySelf();
 		}
 
-		if (OtherComp->ComponentHasTag(TEXT("Zone")))
+		if (OtherComp->ComponentHasTag(TEXT("floor")))
 		{
-			if (ZoneActor->GetIsHitPlayer())
-			{
-				if (IsValid(EnemyManager))
-				{
-					EnemyManager->NotifyHitPlayer(EEnemyAttackType::Normal);
-				}
-			}
-			ZoneActor->Destroy();
-			Destroy();
+			SpawnAndDestroySelf();
 		}
 	}
 }
@@ -234,16 +212,10 @@ void ATurnMoveActor::MoveActive()
 
 		// EnemyActorからデータの取得
 		MaxActorSize = EnemyActor->GetAttackActorSize();
-		MoveSpeed = EnemyActor->GetAttackMoveSpeed();
-		RotationSpeed = EnemyActor->GetAttackRotationSpeed();
-		ZoneActor = EnemyActor->GetZoneActor();
+		TargetLocation = EnemyActor->GetPlayerLocation();
 
 		// 新しく向きを設定
 		StartLocation = GetActorLocation();
-		TargetDirection = GetActorLocation() - ZoneActor->GetActorLocation();
-		FRotator Rotator = TargetDirection.Rotation();
-		Rotator += EnemyActor->GetActorRotator();
-		SetActorRotation(Rotator);
 	}
 	else
 	{
