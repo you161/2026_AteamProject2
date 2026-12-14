@@ -7,7 +7,6 @@
 #include "Enemy/EnemyData.h"
 #include "Enemy/FallActor.h"
 #include "Enemy/TurnMoveActor.h"
-#include "Enemy/AttackZone.h"
 #include "Health/HealthManager.h"
 #include "EnemyActor.generated.h"
 
@@ -19,8 +18,7 @@ UENUM(BlueprintType)
 enum class EEnemyState : uint8
 {
 	Ready = 0,
-	Active,
-	Move
+	Active
 };
 
 UCLASS()
@@ -31,7 +29,7 @@ class ATEAM_PROJECT_API AEnemyActor : public AActor
 public:	
 	AEnemyActor();
 
-	TObjectPtr<AAttackZone> GetZoneActor();
+	FVector GetPlayerLocation();
 	FRotator GetActorRotator();
 	float GetAttackActorSize();
 	float GetAttackZoneSize();
@@ -68,13 +66,6 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settings|Attack|FallActor")
 	TSubclassOf<AFallActor> FallActor = nullptr;
 
-	// 攻撃範囲
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settings|Attack|AttackZone")
-	TSubclassOf<AAttackZone> AttackZone = nullptr;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settings|LevelGround")
-	TObjectPtr<AActor> GroundActor = nullptr;
-
 	//HPを管理するマネージャー
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Settings|Health")
 	TObjectPtr<AHealthManager> HealthManager = nullptr;
@@ -105,7 +96,7 @@ private:
 	EEnemyState EnemyState = EEnemyState::Ready;
 
 	TArray<FAttackState> AttackArray = {};
-	TArray<ATurnMoveActor*> TurnMoveArray = {};
+	TArray<TObjectPtr<ATurnMoveActor>> TurnMoveArray = {};
 	int32 TurnMoveCount = 0;
 
 	FRotator ActorRotator = FRotator(0.f, 0.f, 0.f);
@@ -113,7 +104,6 @@ private:
 	float AttackMoveSpeed = 0.0f;
 	float AttackRotationSpeed = 0.0f;
 
-	TObjectPtr<AAttackZone> ZoneActor = nullptr;
 	float AttackZoneSize = 0.0f;
 
 	FVector CenterLocation = FVector::Zero();
