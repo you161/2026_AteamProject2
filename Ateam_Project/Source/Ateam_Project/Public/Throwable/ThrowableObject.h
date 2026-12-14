@@ -25,6 +25,7 @@ public:
 	AThrowableObject();
 
 	virtual void Tick(float DeltaTime) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	//生成時にマネージャーを注入する
 	void SetThrowableManager(AThrowableManager* InManager);
@@ -58,6 +59,11 @@ private:
 	FVector CalcArcVelocity(const FVector& TargetLocation) const;
 	//爆発して、範囲内に敵がいればダメージを通知する
 	void Explode();
+	//対象が変わっていればマネージャーに通知する
+	void UpdateLockOnNotify(AActor* NewTarget);
+	//最後に通知した対象
+	TWeakObjectPtr<AActor> NotifiedTarget;
+	void CountElapsedTime(float DeltaTime);
 
 protected:
 	//当たり判定
@@ -85,6 +91,8 @@ private:
 	FVector CurrentVelocity = FVector::ZeroVector;;
 	//時間計測用
 	float ElapsedTime = 0.0f;
+	//時間計測を行うかどうか
+	bool bCanCountElapsedTime = false;
 	//ロックオン中の敵
 	FThrowableLockOn LockOn;
 	//点滅開始済みかどうか

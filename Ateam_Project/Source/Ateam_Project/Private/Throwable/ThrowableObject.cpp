@@ -46,6 +46,17 @@ void AThrowableObject::BeginPlay()
 
 	SphereCollision->OnComponentBeginOverlap.AddDynamic(this, &AThrowableObject::OnOverlap);
 	CurrentState = EThrowableState::Pickable;
+	ElapsedTime = 0.0f;
+	bCanCountElapsedTime = false;
+	bBlinkStarted = false;
+	bHasExploded = false;
+}
+
+//持ったまま爆発した場合もマーカーを消す
+void AThrowableObject::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	UpdateLockOnNotify(nullptr);
+	Super::EndPlay(EndPlayReason);
 }
 
 void AThrowableObject::Tick(float DeltaTime)
@@ -54,31 +65,14 @@ void AThrowableObject::Tick(float DeltaTime)
 
 	if (CurrentState == EThrowableState::Held)
 	{
-		ElapsedTime += DeltaTime;
-
-		if (!IsValid(ThrowableData))
-		{
-			UE_LOG(LogThrowable, Error, TEXT("ThrowableData is null in AThrowableObject::Tick"));
-			return;
-		}
-
-		//生存時間がMaxHoldTimeを超えたら消す
-		if (ElapsedTime >= ThrowableData->MaxHoldTime)
-		{
-			Explode();
-			return;
-		}
-
-		//残り時間が少なくなったら点滅を開始する
-		const float Remaining = ThrowableData->MaxHoldTime - ElapsedTime;
-		if (!bBlinkStarted && Remaining <= ThrowableData->BlinkStartTime)
-		{
-			bBlinkStarted = true;
-			BlinkComponent->StartBlink(Remaining);
-		}
-
 		//持っている間はロックオンを更新する
 		LockOn.Update(this, GetActorLocation(), ThrowableData->LockOnRange, ThrowableData->TargetTag);
+		UpdateLockOnNotify(LockOn.GetTarget());
+	}
+
+	if (bCanCountElapsedTime)
+	{
+		CountElapsedTime(DeltaTime);
 	}
 
 	UpdateThrownMovement(DeltaTime);
@@ -107,6 +101,7 @@ void AThrowableObject::OnPickedUp(AActor* Holder)
 	CurrentState = EThrowableState::Held;
 	HolderPawn = Cast<APlayerPawn>(Holder);
 	SetActorTickEnabled(true);
+	bCanCountElapsedTime = true;
 
 	//プレイヤーにアタッチ
 	AttachToActor(Holder, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
@@ -133,9 +128,7 @@ void AThrowableObject::OnThrown(const FVector& Direction)
 
 	CurrentState = EThrowableState::Thrown;
 	HolderPawn.Reset();
-
-	//投げたら点滅を止める
-	BlinkComponent->StopBlink();
+	bCanCountElapsedTime = false;
 
 	AActor* Target = LockOn.GetTarget();
 
@@ -155,6 +148,7 @@ void AThrowableObject::OnThrown(const FVector& Direction)
 	}
 
 	LockOn.Reset();
+	UpdateLockOnNotify(nullptr);
 
 	//投げた時点ですでに敵と重なっていたらヒット扱いにする
 	TArray<AActor*> OverlappingActors;
@@ -191,7 +185,7 @@ void AThrowableObject::UpdateThrownMovement(float DeltaTime)
 
 	if (Hit.bBlockingHit)
 	{
-		Explode();
+		bCanCountElapsedTime = true;
 	}
 }
 
@@ -250,6 +244,46 @@ void AThrowableObject::Explode()
 
 	SetActorEnableCollision(false);
 	Destroy();
+}
+
+void AThrowableObject::UpdateLockOnNotify(AActor* NewTarget)
+{
+	if (NotifiedTarget.Get() == NewTarget)
+	{
+		return;
+	}
+
+	NotifiedTarget = NewTarget;
+
+	if (IsValid(ThrowableManager))
+	{
+		ThrowableManager->NotifyLockOnTargetChanged(NewTarget);
+	}
+}
+
+void AThrowableObject::CountElapsedTime(float DeltaTime)
+{
+	ElapsedTime += DeltaTime;
+	if (!IsValid(ThrowableData))
+	{
+		UE_LOG(LogThrowable, Error, TEXT("ThrowableData is null in AThrowableObject::CountElapsedTime"));
+		return;
+	}
+
+	//生存時間がMaxHoldTimeを超えたら消す
+	if (ElapsedTime >= ThrowableData->MaxHoldTime)
+	{
+		Explode();
+		return;
+	}
+
+	//残り時間が少なくなったら点滅を開始する
+	const float Remaining = ThrowableData->MaxHoldTime - ElapsedTime;
+	if (!bBlinkStarted && Remaining <= ThrowableData->BlinkStartTime)
+	{
+		bBlinkStarted = true;
+		BlinkComponent->StartBlink(Remaining);
+	}
 }
 
 //他のアクタと重なった時に呼ばれる
