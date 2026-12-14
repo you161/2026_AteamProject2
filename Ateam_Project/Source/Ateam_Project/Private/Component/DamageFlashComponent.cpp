@@ -17,7 +17,7 @@ namespace
 	//円周率
 	static constexpr float PiValue = 3.14159265f;
 	//1周期あたりの角度
-	static constexpr float CycleAngle = PiValue * 2.0f;
+	static constexpr float BombBlinkCycleAngle = PiValue * 2.0f;
 }
 
 UDamageFlashComponent::UDamageFlashComponent()
@@ -91,7 +91,7 @@ void UDamageFlashComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 	}
 
 	//経過時間と速さから現在の角度を求める
-	const float Angle = Elapsed * FlashSpeed * CycleAngle;
+	const float Angle = Elapsed * FlashSpeed * BombBlinkCycleAngle;
 
 	//Cosの波を0〜1に変換する
 	const float Wave = (FMath::Cos(Angle) + WaveOffset) * WaveScale;
