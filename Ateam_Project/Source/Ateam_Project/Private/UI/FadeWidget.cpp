@@ -8,9 +8,9 @@ void UFadeWidget::NativeConstruct()
 	Super::NativeConstruct();
 
 	BaseColor = GetColorAndOpacity();
-	switch (FadeState) {
-	case EFadeState::FadeIn: break;
-	case EFadeState::FadeOut: BaseColor.A = 0.0f; break;
+	switch (FadeType) {
+	case EFadeType::FadeIn: break;
+	case EFadeType::FadeOut: BaseColor.A = 0.0f; break;
 	}
 	SetColorAndOpacity(BaseColor);
 

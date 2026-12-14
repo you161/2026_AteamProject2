@@ -12,7 +12,7 @@ class UImage;
  *   フェードイン/アウトの管理
  */
 UENUM()
-enum class EFadeState : uint8
+enum class EFadeType : uint8
 {
 	FadeIn = 0,
 	FadeOut
@@ -31,7 +31,7 @@ protected:
 	virtual void NativeDestruct() override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settings")
-	EFadeState FadeState = EFadeState::FadeIn;
+	EFadeType FadeType = EFadeType::FadeIn;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settings")
 	float FadeTime = 0.0f;
