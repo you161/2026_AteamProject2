@@ -141,3 +141,9 @@ void AThrowableManager::NotifyHitEnemy()
 {
 	OnHitEnemy.Broadcast();
 }
+
+//ロックオン対象が変わった時に通知する
+void AThrowableManager::NotifyLockOnTargetChanged(AActor* NewTarget)
+{
+	OnLockOnTargetChanged.Broadcast(NewTarget);
+}

@@ -10,9 +10,12 @@ class AThrowableObject;
 class AThrowableObjectSpawner;
 class UInputManager;
 
-// 投げたオブジェクトが敵に当たった時に通知するデリゲート
+//投げたオブジェクトが敵に当たった時に通知するデリゲート
 DECLARE_MULTICAST_DELEGATE(FOnThrowableHitEnemy);
+//投げた瞬間に通知するデリゲート
 DECLARE_MULTICAST_DELEGATE(FOnThrowStarted);
+//ロックオン対象が変わった時に通知するデリゲート
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnLockOnTargetChanged, AActor*);
 /**
  * 拾ったオブジェクトを管理するマネージャークラス。
  */
@@ -30,6 +33,10 @@ public:
 	void NotifyHitEnemy();
 	//オブジェクトを所持しているかを返す
 	bool HasThrowable() const;
+	//ロックオン対象が変わった時に通知する
+	void NotifyLockOnTargetChanged(AActor* NewTarget);
+	//ロックオン対象が変わった時に呼ばれるデリゲート
+	FOnLockOnTargetChanged OnLockOnTargetChanged;
 	//投げたアイテムが敵に当たった時に呼ばれるデリゲート
 	FOnThrowableHitEnemy OnHitEnemy;
 	//投げた瞬間に通知するデリゲート
