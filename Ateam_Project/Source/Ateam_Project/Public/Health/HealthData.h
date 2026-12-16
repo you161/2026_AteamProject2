@@ -20,4 +20,7 @@ public:
 	//敵の最大HP
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HP|Enemy")
 	float EnemyMaxHealth = 0.0f;
+	//回復アイテムの回復量
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HP|Recovery")
+	float HealAmount = 0.0f;
 };

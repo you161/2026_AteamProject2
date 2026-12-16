@@ -98,6 +98,42 @@ void AHealthManager::EnsureInitialized()
 	CurrentHealth = MaxHealth;
 }
 
+//指定したキャラクターのHPを回復する
+void AHealthManager::Heal(ECharacterType Target)
+{
+	EnsureInitialized();
+
+	const int32 Index = ToIndex(Target);
+
+	if (!CurrentHealth.IsValidIndex(Index))
+	{
+		UE_LOG(LogHealth, Error, TEXT("Invalid target in AHealthManager::Heal"));
+		return;
+	}
+
+	if (!IsValid(HealthData))
+	{
+		UE_LOG(LogHealth, Error, TEXT("HealthData is null in AHealthManager::Heal"));
+		return;
+	}
+
+	if (HealthData->HealAmount <= 0.0f)
+	{
+		UE_LOG(LogHealth, Warning, TEXT("HealAmount is zero or negative in AHealthManager::Heal"));
+		return;
+	}
+
+	//決着後やHPが0のキャラクターは回復させない
+	if (bIsGameFinished || CurrentHealth[Index] <= 0.0f)
+	{
+		return;
+	}
+
+	CurrentHealth[Index] = FMath::Min(CurrentHealth[Index] + HealthData->HealAmount, MaxHealth[Index]);
+
+	RefreshHitPointBar(Index);
+}
+
 //指定したキャラクターにダメージを与える
 void AHealthManager::ApplyDamage(ECharacterType Target, float DamageAmount)
 {
@@ -130,7 +166,7 @@ void AHealthManager::ApplyDamage(ECharacterType Target, float DamageAmount)
 		return;
 	}
 
-	Bar->UpdateHitPointBar(MaxHealth[Index], MaxHealth[Index] - CurrentHealth[Index]);
+	RefreshHitPointBar(Index);
 }
 
 //敵の攻撃でプレイヤーにダメージを与える
@@ -158,6 +194,20 @@ void AHealthManager::HandleThrowableHitEnemy()
 	}
 
 	ApplyDamage(ECharacterType::Enemy,PlayerDamageData->PlayerAttackDamage);
+}
+
+//HPバーの表示を現在のHPに合わせる
+void AHealthManager::RefreshHitPointBar(int32 Index)
+{
+	UHitPointBar* Bar = HitPointBars[Index].Get();
+
+	if (!IsValid(Bar))
+	{
+		UE_LOG(LogHealth, Error, TEXT("HitPointBar is null in AHealthManager::RefreshHitPointBar"));
+		return;
+	}
+
+	Bar->UpdateHitPointBar(MaxHealth[Index], MaxHealth[Index] - CurrentHealth[Index]);
 }
 
 //HPバー設定

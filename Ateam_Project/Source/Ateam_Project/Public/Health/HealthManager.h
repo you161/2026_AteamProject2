@@ -30,6 +30,8 @@ public:
 	AHealthManager();
 	//指定したキャラクターに指定した量のダメージを与える
 	void ApplyDamage(ECharacterType Target, float DamageAmount);
+	//指定したキャラクターのHPを回復する
+	void Heal(ECharacterType Target);
 	//HPバー設定
 	void InitializeHealth(UHitPointBar* PlayerBar, UHitPointBar* EnemyBar);
 	//現在のHPを取得する
@@ -52,6 +54,8 @@ private:
 	void HandleThrowableHitEnemy();
 	//HPバーが空になった時に呼ばれる
 	void OnHPBarEmptied(UHitPointBar* EmptiedBar);
+	//HPバーの表示を現在のHPに合わせる
+	void RefreshHitPointBar(int32 Index);
 
 protected:
 	//プレイヤーの攻撃力を管理するデータアセット
