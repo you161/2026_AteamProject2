@@ -31,10 +31,11 @@ void AStaminaManager::Tick(float DeltaTime)
 //スタミナの減少と回復を制御する関数
 void AStaminaManager::Sprint(float DeltaTime)
 {
-	//ダッシュ中はスタミナを消費する
-	if (bCanSprint && bIsSprinting)
+	//移動中はスタミナを消費する(枯渇中は消費せず回復する)
+	if (bCanSprint && bIsMoving)
 	{
-		Stamina -= StaminaDrainRate * DeltaTime;
+		const float DrainRate = bIsSprinting ? StaminaDrainRate : StaminaDrainRateNormal;
+		Stamina -= DrainRate * DeltaTime;
 
 		//消費している間は回復待ち時間をリセットし続ける
 		RecoverDelayTimer = RecoverDelay;
@@ -48,7 +49,7 @@ void AStaminaManager::Sprint(float DeltaTime)
 		return;
 	}
 
-	//ダッシュをやめた直後は回復を始めずに待つ
+	//消費をやめた直後は回復を始めずに待つ
 	if (RecoverDelayTimer > 0.0f)
 	{
 		RecoverDelayTimer -= DeltaTime;
@@ -61,7 +62,23 @@ void AStaminaManager::Sprint(float DeltaTime)
 		Stamina = FMath::Min(Stamina + StaminaRecoverRate * DeltaTime, MaxStamina);
 	}
 
-	//スタミナが0になっていた場合はマックスまで回復してからダッシュできるようにする
+	UpdateCanSprint();
+}
+
+void AStaminaManager::RecoverStamina()
+{
+	//0以下はリターン
+	if (ItemRecoverAmount <= 0.0f)
+	{
+		return;
+	}
+
+	Stamina = FMath::Min(Stamina + ItemRecoverAmount, MaxStamina);
+	UpdateCanSprint();
+}
+
+void AStaminaManager::UpdateCanSprint()
+{
 	if (!bCanSprint && Stamina >= MaxStamina * ResumeSprintRatio)
 	{
 		bCanSprint = true;

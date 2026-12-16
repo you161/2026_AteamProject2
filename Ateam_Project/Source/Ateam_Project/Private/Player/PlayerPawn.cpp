@@ -147,6 +147,7 @@ void APlayerPawn::Move(float DeltaTime)
 		&& StaminaManager->GetCanSprint();
 
 	StaminaManager->SetIsSprinting(bIsDashing);
+	StaminaManager->SetIsMoving(!CurrentDirection.IsNearlyZero());
 
 	const float SpeedRate = bIsDashing ? PlayerData->DashSpeedRate : NormalSpeedRate;
 	const FVector Delta = CurrentDirection * PlayerData->MoveSpeed * SpeedRate * DeltaTime;
@@ -233,6 +234,12 @@ void APlayerPawn::UnPossessed()
 	//古いコントローラーのInputManagerを参照し続けないようにする
 	InputManager = nullptr;
 	CurrentDirection = FVector::ZeroVector;
+
+	if (IsValid(StaminaManager))
+	{
+		StaminaManager->SetIsMoving(false);
+		StaminaManager->SetIsSprinting(false);
+	}
 }
 
 //InputManagerを初期化する関数

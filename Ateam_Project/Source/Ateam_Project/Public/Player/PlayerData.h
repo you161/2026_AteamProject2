@@ -14,15 +14,15 @@ class ATEAM_PROJECT_API UPlayerData : public UDataAsset
 	GENERATED_BODY()
 public:
 	//プレイヤーの移動速度
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement|ダッシュ")
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement|移動速度", meta = (ClampMin = "0.0"))
     float MoveSpeed = 00.0f;
 
 	//ダッシュ時の速度倍率
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement|ダッシュ")
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement|ダッシュ", meta = (ClampMin = "0.0"))
     float DashSpeedRate = 1.5f;
 
 	//プレイヤーの回転速度
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rotate|回転速度")
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rotate|回転速度", meta = (ClampMin = "0.0"))
     float RotateSpeed = 500.0f;
 
     //マウスの感度
