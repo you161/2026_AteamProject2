@@ -27,4 +27,7 @@ protected:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "LevelManager")
 	TObjectPtr<ALevelManager> LevelManager = nullptr;
+
+private:
+	double StartTime = 0.0;
 };
