@@ -66,10 +66,10 @@ void UHitPointBar::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
         CanvasPanel->SetRenderTranslation(CanvLocation);
     }
 
-    //ダメージバーを追従させる
-    if (!bIsShake && damageSize.X > currentSize.X)
+    //ダメージバーを実際のHPまで追従させる
+    if (!bIsShake && damageSize.X > healSize.X)
     {
-        damageSize.X = FMath::Max(currentSize.X, damageSize.X - MoveSpeed * InDeltaTime);
+        damageSize.X = FMath::Max(healSize.X, damageSize.X - MoveSpeed * InDeltaTime);
         damageBar->SetRenderScale(damageSize);
     }
 
@@ -100,22 +100,23 @@ void UHitPointBar::UpdateHitPointBar(float MaxHP, float Damage)
 
     const float Target = 1.0f - param;
 
-    //HPが減る
-    if (currentSize.X > Target)
+    //HPが減る(直前のHPと比較する)
+    if (Target < healSize.X)
     {
         countTime = 0.0f;
         bIsShake = true;
-        currentSize.X = Target;
+        //回復アニメ中で表示がTargetより下なら、そのままにする
+        currentSize.X = FMath::Min(currentSize.X, Target);
         currentBar->SetRenderScale(currentSize);
     }
     //HPが増える
-    else if (currentSize.X < Target)
+    else if (Target > healSize.X)
     {
-        damageSize.X = Target;
+        //ダメージの残像が長く残っている場合は、そのまま自然に縮ませる
+        damageSize.X = FMath::Max(damageSize.X, Target);
         damageBar->SetRenderScale(damageSize);
     }
 
-    //同値なら何もしない
     healSize.X = Target;
     healBar->SetRenderScale(healSize);
 }
