@@ -64,8 +64,6 @@ void AThrowableManager::PickUp()
 //持っているアイテムが破棄された時の処理
 void AThrowableManager::HandleHeldObjectDestroyed(AActor* DestroyedActor)
 {
-	UE_LOG(LogThrowable, Warning, TEXT("HeldObject destroyed: %s"), *GetNameSafe(DestroyedActor));
-
 	if (DestroyedActor == HeldObject)
 	{
 		HeldObject = nullptr;
@@ -75,9 +73,6 @@ void AThrowableManager::HandleHeldObjectDestroyed(AActor* DestroyedActor)
 //投擲入力が来た時の処理
 void AThrowableManager::HandleInteract()
 {
-	UE_LOG(LogThrowable, Warning, TEXT("Interact: HeldValid=%d Held=%s"),
-		IsHeldObjectValid(), *GetNameSafe(HeldObject));
-
 	if (IsHeldObjectValid())
 	{
 		Throw();
