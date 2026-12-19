@@ -13,67 +13,107 @@ AGhostActor::AGhostActor()
 
 }
 
+void AGhostActor::SetParameters(
+	const FGhostAttackData& InGhostAttackData,
+	AActor* InTargetActor,
+	float InGroundHeight
+)
+{
+	GhostAttackData = InGhostAttackData;
+	TargetActor = InTargetActor;
+	GroundHeight = InGroundHeight;
+}
+
 void AGhostActor::BeginPlay()
 {
 	Super::BeginPlay();
+
+	EnemyManager = Cast<AEnemyManager>(GetOwner());
+	if (!IsValid(EnemyManager))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("EnemyManager is null in GhostActor."));
+	}
 	
 	MeshComp = FindComponentByClass<UStaticMeshComponent>();
 	if (!IsValid(MeshComp))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("BoxComp is not set in GhostActor."));
-		return ;
 	}
-	MeshComp->OnComponentBeginOverlap.AddDynamic(this, &AGhostActor::OnOverlapBegin);
+	else
+	{
+		MeshComp->OnComponentBeginOverlap.AddDynamic(this, &AGhostActor::OnOverlapBegin);
+	}
 
+	// 初期化
+	SetActorScale3D(FVector::One() * GhostAttackData.SpawnScale);
 	StartLocation = GetActorLocation();
-	FRotator TargetRotator = (PlayerPawn->GetActorLocation() - StartLocation).Rotation();
-	SetActorRotation(TargetRotator);
-	TargetLocation = StartLocation + GetActorForwardVector().GetSafeNormal() * RushDistance;
 
-	TArray<FHitResult> HitResult;
-	FVector StartTrace = StartLocation;
-	FVector EndTrace = StartTrace + FVector(0.0f, 0.0f, -1.0f) * 10000.0f;
+	// AOEの生成
+	FVector SpawnLocation = StartLocation;
+	SpawnLocation.Z = GroundHeight;
+	DashAOE = GetWorld()->SpawnActor<AActor>(DashAOEClass, FTransform(GetActorRotation(), SpawnLocation));
+	// AOEのサイズを調整
+	DashAOE->SetActorScale3D(FVector(GhostAttackData.MoveDistance / 100.0f, GhostAttackData.SpawnScale, 1.0f));
 
-	FCollisionQueryParams QueryParams;
-	QueryParams.AddIgnoredActor(this);
-
-	bool bIsHit = GetWorld()->LineTraceMultiByChannel(HitResult, StartTrace, EndTrace, ECC_Visibility, QueryParams);
-	if (!bIsHit)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("LineTrace is null in GhostActor."));
-		return ;
-	}
-
-	for (FHitResult& Hit : HitResult)
-	{
-		UPrimitiveComponent* HitComp = Hit.GetComponent();
-
-		if (IsValid(HitComp) && HitComp->ComponentHasTag(TEXT("floor")))
-		{
-			RushAOE = GetWorld()->SpawnActor<AActor>(RushAOEClass, 
-				FTransform(TargetRotator, StartLocation + FVector(0.0f, 0.0f, Hit.Location.Z)));
-			RushAOE->SetActorScale3D(FVector(RushDistance / 100.0f, 1.0f, 1.0f));
-		}
-	}
-	
 	countTime = 0.0f;
-	bIsRush = false;
+	bIsDash = false;
 }
 
 void AGhostActor::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	if (!IsValid(EnemyManager) || !IsValid(MeshComp) || !IsValid(TargetActor))
+	{
+		return ;
+	}
+
 	countTime += DeltaTime;
-	
-	float Alpha = FMath::Clamp(countTime / RushTime, 0.0f, 1.0f);
+	// 待機処理
+	if (!bIsDash)
+	{
+		WaitPhase();
+	}
+	// 移動処理
+	else
+	{
+		DashMovement();
+	}
+}
+
+void AGhostActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	DashAOE->Destroy();
+
+	Super::EndPlay(EndPlayReason);
+}
+
+void AGhostActor::WaitPhase()
+{
+	// プレイヤー位置に正面を向かせる
+	FRotator TargetRotator = (TargetActor->GetActorLocation() - GetActorLocation()).Rotation();
+	SetActorRotation(TargetRotator);
+	DashAOE->SetActorRotation(TargetRotator);
+
+	if (countTime >= GhostAttackData.InitialTime)
+	{
+		// 突進の目的座標
+		TargetLocation = StartLocation + GetActorForwardVector().GetSafeNormal() * GhostAttackData.MoveDistance;
+
+		countTime = 0.0f;
+		bIsDash = true;
+	}
+}
+
+void AGhostActor::DashMovement()
+{
+	float Alpha = FMath::Clamp(countTime / GhostAttackData.MoveTime, 0.0f, 1.0f);
 	FVector NewLocation = FMath::Lerp(StartLocation, TargetLocation, Alpha);
 
 	SetActorLocation(NewLocation);
 
 	if (Alpha >= 1.0f)
 	{
-		RushAOE->Destroy();
 		this->Destroy();
 	}
 }
@@ -90,7 +130,6 @@ void AGhostActor::OnOverlapBegin(
 	{
 		if (OtherComp->ComponentHasTag(TEXT("Player")))
 		{
-			RushAOE->Destroy();
 			this->Destroy();
 		}
 	}
