@@ -135,6 +135,8 @@ void AEnemyActor::OnDamaged(ECharacterType DamagedType)
 		return;
 	}
 
+	OnEnemyDamaged.Broadcast();
+
 	if (IsValid(DamageFlashComponent))
 	{
 		DamageFlashComponent->PlayFlash();

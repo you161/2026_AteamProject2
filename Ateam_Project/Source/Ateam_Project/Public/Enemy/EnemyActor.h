@@ -7,6 +7,8 @@
 #include "Health/HealthManager.h"
 #include "EnemyActor.generated.h"
 
+DECLARE_MULTICAST_DELEGATE(FOnEnemyDamaged);
+
 class UBoxComponent;
 class UDamageFlashComponent;
 class ASEManager;
@@ -28,6 +30,8 @@ public:
 	AEnemyActor();
 
 	void SetMoveActive();
+
+	FOnEnemyDamaged OnEnemyDamaged;
 
 protected:
 	virtual void BeginPlay() override;
