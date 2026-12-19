@@ -9,19 +9,23 @@
 
 AAttackZone::AAttackZone()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
+	
+}
 
+void AAttackZone::SetParameters(const FAttackZoneData& InAttackZoneData)
+{
+	AttackZoneData = InAttackZoneData;
 }
 
 void AAttackZone::BeginPlay()
 {
 	Super::BeginPlay();
 
-	EnemyManager = Cast<AEnemyManager>(UGameplayStatics::GetActorOfClass(GetWorld(), AEnemyManager::StaticClass()));
+	EnemyManager = Cast<AEnemyManager>(GetOwner());
 	if (!IsValid(EnemyManager))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("EnemyManager is null in AttackZone."));
-		return ;
 	}
 
 	SphereComp = FindComponentByClass<USphereComponent>();
@@ -31,30 +35,26 @@ void AAttackZone::BeginPlay()
 		SphereComp->OnComponentEndOverlap.AddDynamic(this, &AAttackZone::OnOverlapEnd);
 	}
 
-	bIsHitPlayer = false;
+	MaxActorSize = FVector(AttackZoneData.ZoneSize, AttackZoneData.ZoneSize, 1.0f);
+	MaxSphereRadius = SphereComp->GetScaledSphereRadius() * AttackZoneData.ZoneSize;
 
-	// 生成元を取得
-	TObjectPtr<AEnemyActor> EnemyActor = Cast<AEnemyActor>(GetOwner());
-	// 攻撃情報の取得
-	if (!IsValid(EnemyActor))
-	{
-		UE_LOG(LogTemp, Warning, TEXT("EnemyActor is not set owner in AttackZone."));
-		return;
-	}
-	ZoneSize = EnemyActor->GetAttackZoneSize();
-	MaxActorSize = FVector(ZoneSize, ZoneSize, 1.0f);
-	MaxSphereRadius = SphereComp->GetScaledSphereRadius() * ZoneSize;
-	
+	SetActorScale3D(FVector::Zero());
 	SphereComp->SetRelativeScale3D(FVector::Zero());
 			
 	// 設定サイズまで拡大
-	GetWorld()->GetTimerManager().SetTimer(SizeTimerHandle, this, &AAttackZone::TickZone, 0.01f, true);
+	GetWorld()->GetTimerManager().SetTimer(SizeTimerHandle, this, &AAttackZone::ExpandZone, 0.01f, true);
 }
 
 void AAttackZone::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	countTime += DeltaTime;
+
+	if (countTime >= AttackZoneData.Duration)
+	{
+		this->Destroy();
+	}
 }
 
 void AAttackZone::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -69,7 +69,7 @@ void AAttackZone::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
-void AAttackZone::TickZone()
+void AAttackZone::ExpandZone()
 {
 	countTime += 0.01f;
 
@@ -84,12 +84,16 @@ void AAttackZone::TickZone()
 	if (Alpha >= 1.0f)
 	{
 		GetWorld()->GetTimerManager().ClearTimer(SizeTimerHandle);
+		countTime = 0.0f;
 	}
 }
 
-void AAttackZone::TickDamage()
+void AAttackZone::ApplyZoneDamage()
 {
-	EnemyManager->NotifyHitPlayer(EEnemyAttackType::Normal);
+	if (IsValid(EnemyManager))
+	{
+		EnemyManager->NotifyHitPlayer(EEnemyAttackType::Normal);
+	}
 }
 
 void AAttackZone::OnOverlapBegin(
@@ -98,14 +102,14 @@ void AAttackZone::OnOverlapBegin(
 	UPrimitiveComponent* OtherComp,
 	int32 OtherBodyIndex,
 	bool bFromSweep,
-	const FHitResult& SweepRsult)
+	const FHitResult& SweepRsult
+)
 {
 	if (OtherActor && OtherActor != this)
 	{
 		if (OtherComp && OtherComp->ComponentHasTag(TEXT("Player")))
 		{
-			GetWorld()->GetTimerManager().SetTimer(DamageTimerHandle, this, &AAttackZone::TickDamage, DamageInterval, true);
-			//bIsHitPlayer = true;
+			GetWorld()->GetTimerManager().SetTimer(DamageTimerHandle, this, &AAttackZone::ApplyZoneDamage, AttackZoneData.DamageInterval, true);
 		}
 	}
 }
@@ -121,12 +125,6 @@ void AAttackZone::OnOverlapEnd(
 		if (OtherComp && OtherComp->ComponentHasTag(TEXT("Player")))
 		{
 			GetWorld()->GetTimerManager().ClearTimer(DamageTimerHandle);
-			//bIsHitPlayer = false;
 		}
 	}
-}
-
-bool AAttackZone::GetIsHitPlayer()
-{
-	return bIsHitPlayer;
 }
