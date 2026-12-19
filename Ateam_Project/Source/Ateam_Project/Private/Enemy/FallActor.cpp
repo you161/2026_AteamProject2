@@ -69,7 +69,10 @@ void AFallActor::Tick(float DeltaTime)
 
 	// 影を大きくしていく
 	FVector MaxScale = FMath::Lerp(FVector::Zero(), TargetScale, Alpha);
-	ShadowActor->SetActorScale3D(MaxScale);
+	if (IsValid(ShadowActor))
+	{
+		ShadowActor->SetActorScale3D(MaxScale);
+	}
 
 	if (Alpha >= 1.0f)
 	{
@@ -79,7 +82,11 @@ void AFallActor::Tick(float DeltaTime)
 
 void AFallActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	ShadowActor->Destroy();
+	if (IsValid(ShadowActor))
+	{
+		ShadowActor->Destroy();
+	}
+	ShadowActor = nullptr;
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -95,14 +102,14 @@ void AFallActor::OnOverlapBegin(
 {
 	if (OtherActor && OtherActor != this)
 	{
-		if (OtherComp->ComponentHasTag(TEXT("Player")))
+		if (OtherComp && OtherComp->ComponentHasTag(TEXT("Player")))
 		{
 			if (IsValid(EnemyManager))
 			{
 				EnemyManager->NotifyHitPlayer(EEnemyAttackType::Normal);
 			}
 
-			Destroy();
+			this->Destroy();
 		}
 	}
 }
