@@ -7,6 +7,7 @@
 class UStaticMesh;
 class UStaticMeshComponent;
 class UMaterialInterface;
+class AEnemyManager;
 
 UENUM(BlueprintType)
 enum class EAreaAttackPattern : uint8
@@ -126,4 +127,6 @@ private:
 	EAreaAttackPhase Phase = EAreaAttackPhase::Idle;
 	float ElapsedTime = 0.0f;
 	bool bHasDamaged = false;
+
+	TObjectPtr<AEnemyManager> EnemyManager = nullptr;
 };

@@ -3,6 +3,7 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Enemy/EnemyManager.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogAreaAttack, Log, All);
 
@@ -31,10 +32,10 @@ void AAreaAttack::BeginPlay()
 {
 	Super::BeginPlay();
 
-	//レベルに直接置いた場合は、設定済みの値で開始する
-	if (!AttackLocations.IsEmpty())
+	EnemyManager = Cast<AEnemyManager>(GetOwner());
+	if (!IsValid(EnemyManager))
 	{
-		StartWarning();
+		UE_LOG(LogTemp, Warning, TEXT("EnemyManager is null in AttackZone."));
 	}
 }
 
@@ -183,8 +184,11 @@ void AAreaAttack::CheckHit()
 			{
 				bHasDamaged = true;
 
-				//ここにHealthManagerのダメージ処理を書く
-				UE_LOG(LogAreaAttack, Log, TEXT("Player hit by area attack."));
+				if (IsValid(EnemyManager))
+				{
+					EnemyManager->NotifyHitPlayer(EEnemyAttackType::Normal);
+				}
+
 				return;
 			}
 		}
