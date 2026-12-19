@@ -40,20 +40,14 @@ void AAreaAttack::BeginPlay()
 }
 
 void AAreaAttack::SetParameters(
+	const FAreaAttackData& InAreaAttackData,
 	const TArray<FAreaAttackLocationList>& InAttackLocations,
-	const TArray<FVector>& InAttackLocationSizes,
-	EAreaAttackPattern InAttackPattern,
-	int32 InAttackLocationIndex,
-	float InWarningTime,
-	float InAttackTime
+	const TArray<FVector>& InAttackLocationSizes
 )
 {
+	AreaAttackData = InAreaAttackData;
 	AttackLocations = InAttackLocations;
 	AttackLocationSizes = InAttackLocationSizes;
-	AttackPattern = InAttackPattern;
-	AttackLocationIndex = InAttackLocationIndex;
-	WarningTime = InWarningTime;
-	AttackTime = InAttackTime;
 
 	StartWarning();
 }
@@ -67,7 +61,7 @@ void AAreaAttack::Tick(float DeltaTime)
 		ElapsedTime += DeltaTime;
 		UpdateWarning();
 
-		if (ElapsedTime >= WarningTime)
+		if (ElapsedTime >= AreaAttackData.WarningTime)
 		{
 			StartAttack();
 		}
@@ -77,7 +71,7 @@ void AAreaAttack::Tick(float DeltaTime)
 		ElapsedTime += DeltaTime;
 		CheckHit();
 
-		if (ElapsedTime >= AttackTime)
+		if (ElapsedTime >= AreaAttackData.AttackTime)
 		{
 			Destroy();
 		}
@@ -87,18 +81,18 @@ void AAreaAttack::Tick(float DeltaTime)
 const AActor* AAreaAttack::GetTargetActor() const
 {
 	//外側の配列はパターン、内側の配列は場所番号で選ぶ
-	const int32 PatternIndex = static_cast<int32>(AttackPattern);
-	if (!AttackLocations.IsValidIndex(PatternIndex) || !AttackLocations[PatternIndex].Locations.IsValidIndex(AttackLocationIndex))
+	const int32 PatternIndex = static_cast<int32>(AreaAttackData.AttackPattern);
+	if (!AttackLocations.IsValidIndex(PatternIndex) || !AttackLocations[PatternIndex].Locations.IsValidIndex(AreaAttackData.AttackLocationIndex))
 	{
 		return nullptr;
 	}
 
-	return AttackLocations[PatternIndex].Locations[AttackLocationIndex];
+	return AttackLocations[PatternIndex].Locations[AreaAttackData.AttackLocationIndex];
 }
 
 FVector AAreaAttack::GetAttackSize() const
 {
-	const int32 PatternIndex = static_cast<int32>(AttackPattern);
+	const int32 PatternIndex = static_cast<int32>(AreaAttackData.AttackPattern);
 	return AttackLocationSizes.IsValidIndex(PatternIndex) ? AttackLocationSizes[PatternIndex] : FVector::ZeroVector;
 }
 
@@ -124,7 +118,7 @@ void AAreaAttack::StartWarning()
 
 void AAreaAttack::UpdateWarning()
 {
-	const float Alpha = WarningTime > 0.0f ? FMath::Clamp(ElapsedTime / WarningTime, 0.0f, 1.0f) : 1.0f;
+	const float Alpha = AreaAttackData.WarningTime > 0.0f ? FMath::Clamp(ElapsedTime / AreaAttackData.WarningTime, 0.0f, 1.0f) : 1.0f;
 	const FVector Scale = GetAttackSize() / BasicMeshSize;
 
 	for (UStaticMeshComponent* Warning : WarningComponents)

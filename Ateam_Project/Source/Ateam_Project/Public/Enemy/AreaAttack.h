@@ -36,6 +36,25 @@ public:
 	TArray<TObjectPtr<AActor>> Locations = {};
 };
 
+USTRUCT(BlueprintType)
+struct FAreaAttackData
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, Category = "Attack", meta = (DisplayName = "攻撃パターン"))
+	EAreaAttackPattern AttackPattern = EAreaAttackPattern::Quadrant;
+
+	UPROPERTY(EditAnywhere, Category = "Attack", meta = (DisplayName = "何番目の場所を攻撃するか(0～3)"))
+	int32 AttackLocationIndex = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Attack", meta = (DisplayName = "予兆時間"))
+	float WarningTime = 2.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Attack", meta = (DisplayName = "攻撃時間"))
+	float AttackTime = 1.0f;
+};
+
 UCLASS()
 class ATEAM_PROJECT_API AAreaAttack : public AActor
 {
@@ -48,12 +67,9 @@ public:
 
 	//パラメータを設定して予兆を開始する
 	void SetParameters(
+		const FAreaAttackData& InAreaAttackData,
 		const TArray<FAreaAttackLocationList>& InAttackLocations,
-		const TArray<FVector>& InAttackLocationSizes,
-		EAreaAttackPattern InAttackPattern,
-		int32 InAttackLocationIndex,
-		float InWarningTime,
-		float InAttackTime
+		const TArray<FVector>& InAttackLocationSizes
 	);
 
 protected:
@@ -84,21 +100,9 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Attack", meta = (AllowPrivateAccess = "true"))
 	TArray<FVector> AttackLocationSizes = {};
 
-	//攻撃パターン
+	// 攻撃の設定
 	UPROPERTY(EditAnywhere, Category = "Attack", meta = (AllowPrivateAccess = "true"))
-	EAreaAttackPattern AttackPattern = EAreaAttackPattern::Quadrant;
-
-	//何番目の場所を攻撃するか(0～3)
-	UPROPERTY(EditAnywhere, Category = "Attack", meta = (AllowPrivateAccess = "true"))
-	int32 AttackLocationIndex = 0;
-
-	//予兆時間
-	UPROPERTY(EditAnywhere, Category = "Attack", meta = (AllowPrivateAccess = "true"))
-	float WarningTime = 2.0f;
-
-	//攻撃時間
-	UPROPERTY(EditAnywhere, Category = "Attack", meta = (AllowPrivateAccess = "true"))
-	float AttackTime = 1.0f;
+	FAreaAttackData AreaAttackData = {};
 
 	//予兆のメッシュ(Plane)
 	UPROPERTY(EditDefaultsOnly, Category = "Attack|Mesh", meta = (AllowPrivateAccess = "true"))
