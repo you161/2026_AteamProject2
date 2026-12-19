@@ -4,9 +4,6 @@
 #include "Enemy/TurnMoveActor.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/SphereComponent.h"
-#include "Components/StaticMeshComponent.h"
-#include "Enemy/EnemyActor.h"
-#include "Enemy/AttackZone.h"
 #include "Enemy/EnemyManager.h"
 
 ATurnMoveActor::ATurnMoveActor()
@@ -15,14 +12,30 @@ ATurnMoveActor::ATurnMoveActor()
 
 }
 
+void ATurnMoveActor::SetParameters(
+	const FTurnMoveAttackData& InTurnMoveAttackData,
+	AActor* InTargetActor,
+	float InGroundHeight
+)
+{
+	TurnMoveAttackData = InTurnMoveAttackData;
+	TargetActor = InTargetActor;
+	GroundHeight = InGroundHeight;
+}
+
 void ATurnMoveActor::BeginPlay()
 {
 	Super::BeginPlay();
 
-	EnemyManager = Cast<AEnemyManager>(UGameplayStatics::GetActorOfClass(GetWorld(), AEnemyManager::StaticClass()));
+	bIsValid = true;
+
+	//Cast<AEnemyManager>(UGameplayStatics::GetActorOfClass(GetWorld(), AEnemyManager::StaticClass()));
+	EnemyManager = Cast<AEnemyManager>(GetOwner());
 	if (!IsValid(EnemyManager))
 	{
 		UE_LOG(LogTemp, Error, TEXT("EnemyManager is null in ATurnMoveActor"));
+		bIsValid = false;
+		return ;
 	}
 
 	SphereComp = FindComponentByClass<USphereComponent>();
@@ -33,86 +46,74 @@ void ATurnMoveActor::BeginPlay()
 	else
 	{
 		UE_LOG(LogTemp, Error, TEXT("SphereComp is not set in ATurnMoveActor"));
+		bIsValid = false;
 	}
 
-	EnemyActor = Cast<AEnemyActor>(GetOwner());
+	TargetScale = FVector::One() * TurnMoveAttackData.SpawnScale;
 
-	BaseLocation = GetActorLocation();
-	StartLocation = BaseLocation;
-	StartSize = GetActorScale3D();
-
-	TurnMoveState = ETurnMoveState::Spawn;
-
-	bIsMove = false;
-	bIsValid = true;
+	bIsActive = false;
 }
 
 void ATurnMoveActor::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (!bIsValid) return;
+	if (!bIsValid)
+	{
+		return ;
+	}
 
 	countTime += DeltaTime;
 
-	FVector Size;
-	float Alpha;
-
-	switch (TurnMoveState)
+	if (bIsActive)
 	{
-	case ETurnMoveState::Spawn:
-		MoveRoll();
-		break;
-
-	case ETurnMoveState::Ready:
-		break;
-
-	case ETurnMoveState::Active:
-		MoveTurn(DeltaTime);
-
-		Alpha = FMath::Clamp(countTime, 0.0f, 1.0f);
-		Size.X = FMath::Lerp(0.0f, StartSize.X * MaxActorSize, Alpha);
-		Size.Y = FMath::Lerp(0.0f, StartSize.X * MaxActorSize, Alpha);
-		Size.Z = FMath::Lerp(0.0f, StartSize.X * MaxActorSize, Alpha);
-		SetActorScale3D(Size);
-		break;
+		MoveTurn();
 	}
+	else
+	{
+		MoveRoll();
+	}
+}
+
+void ATurnMoveActor::EnableActive()
+{
+	SetActorScale3D(TargetScale);
+	SetActorRotation(FQuat::Identity);
+	StartLocation = GetActorLocation();
+	TargetLocation = TargetActor->GetActorLocation();
+	countTime = 0.0f;
+	bIsActive = true;
 }
 
 // 生成されたときの演出
 void ATurnMoveActor::MoveRoll()
 {
 	float Alpha = FMath::Clamp(countTime / SpawnTime, 0.0f, 1.0f);
-	FVector Size;
-	Size.X = FMath::Lerp(0.0f, StartSize.X, Alpha);
-	Size.Y = FMath::Lerp(0.0f, StartSize.Y, Alpha);
-	Size.Z = FMath::Lerp(0.0f, StartSize.Z, Alpha);
-	SetActorScale3D(Size);
+	FVector NewScale = FMath::Lerp(0.0f, TargetScale, Alpha);
+	SetActorScale3D(NewScale);
 
 	FRotator Rotator = GetActorRotation();
 	Rotator.Roll += RollSpeed;
 
-	if (countTime > SpawnTime)
+	if (Alpha >= 1.0f)
 	{
 		Rotator.Roll = 0.0f;
-		countTime = 0.0f;
-		TurnMoveState = ETurnMoveState::Ready;
 	}
 
 	SetActorRotation(Rotator);
 }
 
-void ATurnMoveActor::MoveTurn(float DeltaTime)
+void ATurnMoveActor::MoveTurn()
 {
 	FVector CurrentLocation = GetActorLocation();
 
-	float Alpha = FMath::Clamp(countTime / MoveSpeedTime, 0.f, 1.f);
+	float Alpha = FMath::Clamp(countTime / TurnMoveAttackData.MoveTime, 0.f, 1.f);
 
 	FVector NewLocation = CalculateQuadraticBezier(
-		StartLocation,					// 始点
-		StartLocation + ControlOffset,  // 中継点
-		TargetLocation,                 // 終点
-		Alpha							// 割合
+		StartLocation,					                   // 始点
+		StartLocation + TurnMoveAttackData.ControlOffset,  // 中継点
+		TargetLocation,                                    // 終点
+		Alpha							                   // 割合
 	);
 	SetActorLocation(NewLocation);
 
@@ -127,34 +128,26 @@ void ATurnMoveActor::MoveTurn(float DeltaTime)
 
 void ATurnMoveActor::SpawnAndDestroySelf()
 {
-	//マルチライントレース
-	TArray<FHitResult> HitResult;
-	FVector StartTrace = GetActorLocation();
-	FVector EndTrace = StartTrace + TraceDistance;
-
-	FCollisionQueryParams QueryParams;
-	QueryParams.AddIgnoredActor(this);
-
-	bool bIsHit = GetWorld()->LineTraceMultiByChannel(HitResult, StartTrace, EndTrace, ECC_Visibility, QueryParams);
-	if (!bIsHit)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("LineTrace is null in TurnMoveActor."));
-		this->Destroy();
-	}
-
-	for (FHitResult& Hit : HitResult)
-	{
-		UPrimitiveComponent* HitComp = Hit.GetComponent();
-
-		if (IsValid(HitComp) && HitComp->ComponentHasTag(TEXT("floor")))
+	FActorSpawnParameters SpawnParam;
+	SpawnParam.Owner = EnemyManager;
+	SpawnParam.CustomPreSpawnInitalization = [this](AActor* SpawnedActor)
 		{
-			FActorSpawnParameters SpawnParams;
-			SpawnParams.Owner = this;
-			GetWorld()->SpawnActor<AActor>(AttackZoneClass, FTransform(FQuat::Identity, Hit.Location), SpawnParams);
-		}
-	}
+			SpawnedInitialize(SpawnedActor);
+		};
+
+	FVector SpawnLocation = GetActorLocation();
+	SpawnLocation.Z = GroundHeight;
+	GetWorld()->SpawnActor<AActor>(AttackZoneClass, FTransform(SpawnLocation), SpawnParam);
 
 	this->Destroy();
+}
+
+void ATurnMoveActor::SpawnedInitialize(AActor* SpawnedActor)
+{
+	if (AAttackZone* AttackZone = Cast<AAttackZone>(SpawnedActor))
+	{
+		AttackZone->SetParameters(TurnMoveAttackData.AttackZoneData);
+	}
 }
 
 // ベジエ曲線の公式
@@ -191,35 +184,9 @@ void ATurnMoveActor::OnOverlapBegin(
 			SpawnAndDestroySelf();
 		}
 
-		if (OtherComp->ComponentHasTag(TEXT("floor")))
+		if (OtherActor->ActorHasTag(TEXT("Ground")))
 		{
 			SpawnAndDestroySelf();
 		}
-	}
-}
-
-FVector ATurnMoveActor::GetSpawnLocation()
-{
-	return BaseLocation;
-}
-
-void ATurnMoveActor::MoveActive()
-{
-	TurnMoveState = ETurnMoveState::Active;
-	if (IsValid(EnemyActor))
-	{
-		countTime = 0.0f;
-
-		// EnemyActorからデータの取得
-		MaxActorSize = EnemyActor->GetAttackActorSize();
-		TargetLocation = EnemyActor->GetPlayerLocation();
-
-		// 新しく向きを設定
-		StartLocation = GetActorLocation();
-	}
-	else
-	{
-		UE_LOG(LogTemp, Warning, TEXT("EnemyActor is not set owner in TurnMoveActor."));
-		bIsValid = false;
 	}
 }

@@ -5,10 +5,10 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "Components/BoxComponent.h"
-#include "Enemy/FallActor.h"
-#include "Enemy/EnemyData.h"
 #include "Component/DamageFlashComponent.h"
 #include "Sound/SEManager.h"
+#include "Enemy/EnemyManager.h"
+#include "Health/HealthManager.h"
 
 namespace
 {
@@ -31,75 +31,12 @@ void AEnemyActor::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// アタッチされているか
-	SetObjects();
-
-	// 部位ごとの当たり判定を設定
-	SetBoxCollision();
-
-	// 移動するごとに初期化するもの
-	ResetAttack();
-
-	//点滅させる処理を取得
-	DamageFlashComponent = FindComponentByClass<UDamageFlashComponent>();
-
-	if (IsValid(HealthManager))
-	{
-		//ダメージ通知を受け取るよう登録する
-		HealthManager->OnDamaged.AddUObject(this, &AEnemyActor::OnDamaged);
-	}
-
-}
-
-void AEnemyActor::Tick(float DeltaTime)
-{
-	Super::Tick(DeltaTime);
-
-	// アタッチがされていなければ実行しない
-	if (bIsValid == false) return;
-
-	switch (EnemyState)
-	{
-	case EEnemyState::Ready:
-		ReadyTime += DeltaTime;
-		if (ReadyTime > EnemyData->SpawnTime)
-		{
-			EnemyState = EEnemyState::Active;
-
-			// 攻撃を設定
-			SetAttackActor();
-		}
-		break;
-
-	case EEnemyState::Active:
-		TotalTime += DeltaTime;
-
-		if (bIsRespawn)
-		{
-			RespawnTime += DeltaTime;
-
-			if (RespawnTime > EnemyData->WiteTime)
-			{
-				AdvanceTurnMove(PrevLocation);
-				PrevLocation.Reset();
-				RespawnTime = 0.0f;
-				bIsRespawn = false;
-			}
-		}
-
-		// 攻撃を呼び出す
-		SpawnAttackActor();
-		break;
-	}
-}
-
-void AEnemyActor::SetObjects()
-{
 	bIsValid = true;
 
-	if (!IsValid(EnemyData))
+	EnemyManager = Cast<AEnemyManager>(UGameplayStatics::GetActorOfClass(GetWorld(), AEnemyManager::StaticClass()));
+	if (!IsValid(EnemyManager))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("EnemyData is not set in EnemyActor."));
+		UE_LOG(LogTemp, Warning, TEXT("EnemyManager is null in EnemyActor."));
 		bIsValid = false;
 	}
 
@@ -109,16 +46,27 @@ void AEnemyActor::SetObjects()
 		bIsValid = false;
 	}
 
-	if (!IsValid(TurnMoveActor))
-	{
-		UE_LOG(LogTemp, Warning, TEXT("TurnMoveActor is not set in EnemyActor."));
-		bIsValid = false;
-	}
+	// 部位ごとの当たり判定を設定
+	SetBoxCollision();
 
-	if (!IsValid(FallActor))
+	//点滅させる処理を取得
+	DamageFlashComponent = FindComponentByClass<UDamageFlashComponent>();
+
+	if (IsValid(HealthManager))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("FallActor is not set in EnemyActor."));
-		bIsValid = false;
+		//ダメージ通知を受け取るよう登録する
+		HealthManager->OnDamaged.AddUObject(this, &AEnemyActor::OnDamaged);
+	}
+}
+
+void AEnemyActor::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	// アタッチがされていなければ実行しない
+	if (!bIsValid)
+	{
+		return ;
 	}
 }
 
@@ -165,143 +113,6 @@ void AEnemyActor::SetBoxCollision()
 		HeadCollision->OnComponentBeginOverlap.AddDynamic(this, &AEnemyActor::OnOverlapBegin);
 		BodyCollision->OnComponentBeginOverlap.AddDynamic(this, &AEnemyActor::OnOverlapBegin);
 		LegCollision->OnComponentBeginOverlap.AddDynamic(this, &AEnemyActor::OnOverlapBegin);
-	}
-}
-
-void AEnemyActor::SetAttackActor()
-{
-	int32 Range = FMath::Min(EnemyData->Count, AttackArray.Num());
-	for (const FAttackState Item : AttackArray)
-	{
-		if (!Item.bIsFalling && Item.AttackSeed != EAttackSeed::Reset)
-		{
-			if (TurnMoveCount < Range)
-			{
-				FActorSpawnParameters SpawnParams;
-				SpawnParams.Owner = this;
-
-				FVector AttackLocation = FVector::Zero();
-				AttackLocation.Y = EnemyData->AttackDistance.X + EnemyData->AttackDistance.Y * (TurnMoveCount / 2);
-				if (TurnMoveCount % 2 == 1)
-				{
-					AttackLocation.Y *= -1;
-				}
-				AttackLocation.Z = OffsetZ + FMath::RandRange(0.0, EnemyData->AttackDistance.Z);
-				TurnMoveArray.Add(GetWorld()->SpawnActor<ATurnMoveActor>(TurnMoveActor, FTransform(GetActorLocation() + AttackLocation), SpawnParams));
-			}
-
-			++TurnMoveCount;
-		}
-	}
-}
-
-void AEnemyActor::AdvanceTurnMove(TArray<FVector> TLocation)
-{
-	for (FVector Location : TLocation)
-	{
-		if (TurnMoveCount - TurnMoveArray.Num() > 0)
-		{
-			FActorSpawnParameters SpawnParams;
-			SpawnParams.Owner = this;
-
-			Location.Z = OffsetZ + FMath::RandRange(0.0, EnemyData->AttackDistance.Z) + GetActorLocation().Z;
-			TurnMoveArray.Add(GetWorld()->SpawnActor<ATurnMoveActor>(TurnMoveActor, FTransform(Location), SpawnParams));
-		}
-	}
-}
-
-void AEnemyActor::ResetAttack()
-{
-	EnemyState = EEnemyState::Ready;
-	bIsReset = false;
-	bIsRespawn = false;
-
-	ReadyTime = 0.0f;
-	TotalTime = 0.0f;
-	RespawnTime = 0.0f;
-
-	AttackArray = EnemyData->AttackState;
-
-	for (ATurnMoveActor* Actor : TurnMoveArray)
-	{
-		if (IsValid(Actor))
-		{
-			Actor->Destroy();
-		}
-	}
-	TurnMoveArray.Reset();
-	TurnMoveCount = 0;
-
-	PrevLocation.Reset();
-}
-
-void AEnemyActor::SpawnAttackActor()
-{
-	AttackArray.RemoveAll([this](const FAttackState& Item)
-	{
-		if (TotalTime > Item.AttackTime)
-		{
-			if (Item.AttackSeed == EAttackSeed::Reset)
-			{
-				bIsReset = true;
-				return false;
-			}
-
-			FActorSpawnParameters SpawnParams;
-			SpawnParams.Owner = this;
-
-			AttackActorSize = Item.ActorSize;
-			AttackZoneSize = Item.ZoneSize;
-			AttackMoveSpeed = Item.MoveSpeed;
-			AttackRotationSpeed = Item.RotationSpeed;
-
-			ActorRotator.Pitch = FMath::RandRange(Item.PitchRange.X, Item.PitchRange.Y);
-			ActorRotator.Yaw = FMath::RandRange(Item.YawRange.X, Item.YawRange.Y);
-
-			if (!Item.bIsFalling && TurnMoveArray[0]->GetActorLocation().Y < GetActorLocation().Y)
-			{
-				ActorRotator.Yaw *= -1;
-			}
-
-			FVector ZoneLocation = FVector::Zero();
-			switch (Item.AttackSeed)
-			{
-			case EAttackSeed::RandomAttack:
-				ZoneLocation.X = FMath::RandRange(Item.SpawnArea.X, Item.SpawnArea.Z);
-				ZoneLocation.Y = FMath::RandRange(Item.SpawnArea.Y, Item.SpawnArea.W);
-				ZoneLocation.Z = GetActorLocation().Z;
-				break;
-
-			case EAttackSeed::HomingAttack:
-				ZoneLocation = PlayerPawn->GetActorLocation();
-				break;
-			}
-
-			if (!Item.bIsFalling)
-			{
-				if (TurnMoveArray.Num() != 0)
-				{
-					PrevLocation.Add(TurnMoveArray[0]->GetSpawnLocation());
-					TurnMoveArray[0]->MoveActive();
-					TurnMoveArray.RemoveAt(0);
-					--TurnMoveCount;
-					bIsRespawn = true;
-				}
-			}
-			else
-			{
-				GetWorld()->SpawnActor<AFallActor>(FallActor, FTransform(ZoneLocation), SpawnParams);
-			}
-
-			return true;
-		}
-
-		return false;
-	});
-
-	if (bIsReset)
-	{
-		ResetAttack();
 	}
 }
 
@@ -363,34 +174,4 @@ void AEnemyActor::OnOverlapBegin(
 
 		}
 	}
-}
-
-FVector AEnemyActor::GetPlayerLocation()
-{
-	return PlayerPawn->GetActorLocation();
-}
-
-FRotator AEnemyActor::GetActorRotator()
-{
-	return ActorRotator;
-}
-
-float AEnemyActor::GetAttackActorSize()
-{
-	return AttackActorSize;
-}
-
-float AEnemyActor::GetAttackZoneSize()
-{
-	return AttackZoneSize;
-}
-
-float AEnemyActor::GetAttackMoveSpeed()
-{
-	return AttackMoveSpeed;
-}
-
-float AEnemyActor::GetAttackRotationSpeed()
-{
-	return AttackRotationSpeed;
 }
