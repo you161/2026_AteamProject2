@@ -71,7 +71,7 @@ void AEnemyManager::Tick(float DeltaTime)
 
 	// 敵のHPの確認
 	CurrentEnemyHealth = HealthManager->GetHealth(ECharacterType::Enemy);
-	if (CurrentEnemyHealth / MaxEnemyHealth <= 0.5f)
+	if (CurrentEnemyHealth / MaxEnemyHealth <= 0.5f && EnemyPhase == EEnemyPhase::FirstHalf)
 	{
 		EnemyPhase = EEnemyPhase::Transition;
 		ClearActiveAttacks();
@@ -164,6 +164,13 @@ void AEnemyManager::SpawnedInitial(AActor* SpawnedActor, EAttackType Type, FAtta
 		if (AGhostActorManager* GhostActorManager = Cast<AGhostActorManager>(SpawnedActor))
 		{
 			GhostActorManager->SetParameters(Item.GhostAttackManagerData, GhostActorSpawnActorList, PlayerPawn, GroundHeight);
+		}
+		break;
+
+	case EAttackType::AreaAttack:
+		if (AAreaAttack* AreaAttack = Cast<AAreaAttack>(SpawnedActor))
+		{
+			AreaAttack->SetParameters(Item.AreaAttackData, AttackLocations, AttackLocationSizes);
 		}
 		break;
 
@@ -274,7 +281,7 @@ void AEnemyManager::SetGroundHeight()
 	bool bIsHit = GetWorld()->LineTraceMultiByChannel(HitResult, StartTrace, EndTrace, ECC_Visibility, QueryParams);
 	if (!bIsHit)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("LineTrace is null in TurnMoveActor."));
+		UE_LOG(LogTemp, Warning, TEXT("LineTrace is null in EnemyManager."));
 		GroundHeight = 0.0f;
 	}
 
