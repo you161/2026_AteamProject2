@@ -10,6 +10,7 @@
 #include "Enemy/TurnMoveManager.h"
 #include "Enemy/GhostActor.h"
 #include "Enemy/GhostActorManager.h"
+#include "Enemy/AreaAttack.h"
 
 #include "EnemyData.generated.h"
 
@@ -24,7 +25,8 @@ enum class EAttackType : uint8
 	Fall = 0,
 	TurnMove,
 	TurnMoveManager UMETA(DisplayName = "TurnMove(複数)"),
-	Ghost
+	Ghost,
+	AreaAttack
 };
 
 // 各攻撃のデータ
@@ -55,6 +57,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (DisplayName = "突進攻撃の設定"),
 		meta = (EditCondition = "AttackType == EAttackType::Ghost", EditConditionHides))
 	FGhostAttackManagerData GhostAttackManagerData = {};
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (DisplayName = "エリア攻撃の設定"),
+		meta = (EditCondition = "AttackType == EAttackType::AreaAttack", EditConditionHides))
+	FAreaAttackData AreaAttackData = {};
 };
 
 UCLASS(BlueprintType)

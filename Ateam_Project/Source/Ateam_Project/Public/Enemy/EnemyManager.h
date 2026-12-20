@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Enemy/EnemyData.h"
+#include "Enemy/AreaAttack.h"
 #include "EnemyManager.generated.h"
 
 class AHealthManager;
@@ -97,6 +98,13 @@ private:
 	// ミニ敵攻撃の生成座標アクタ
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settings|Array|ミニ敵攻撃の座標", meta = (AllowPrivateAccess = "true"))
 	TArray<TObjectPtr<AActor>> GhostActorSpawnActorList = {};
+	// エリア攻撃の生成座標
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settings|Array|エリア攻撃の座標", meta = (AllowPrivateAccess = "true"))
+	TArray<FAreaAttackLocationList> AttackLocations = {};
+	// エリア攻撃のサイズ
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settings|Array|エリア攻撃のサイズ", meta = (AllowPrivateAccess = "true"))
+	TArray<FVector> AttackLocationSizes = {};
+
 
 private:
 	TObjectPtr<AHealthManager> HealthManager = nullptr;
