@@ -25,6 +25,34 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rotate|回転速度", meta = (ClampMin = "0.0"))
     float RotateSpeed = 500.0f;
 
+	//最大スタミナ
+	UPROPERTY(EditAnywhere, Category = "Stamina|最大スタミナ", meta = (ClampMin = "1.0"))
+	float MaxStamina = 100.0f;
+
+	//通常移動の入り秒あたりの消費量
+	UPROPERTY(EditAnywhere, Category = "Stamina|通常移動の消費量", meta = (ClampMin = "0.0"))
+	float StaminaDrainRateNormal = 5.0f;
+
+	//ダッシュ中の1秒あたりの消費量
+	UPROPERTY(EditAnywhere, Category = "Stamina|ダッシュの消費量", meta = (ClampMin = "0.0"))
+	float StaminaDrainRate = 20.0f;
+
+	//1秒あたりの回復量
+	UPROPERTY(EditAnywhere, Category = "Stamina|回復量", meta = (ClampMin = "0.0"))
+	float StaminaRecoverRate = 15.0f;
+
+	//ダッシュをやめてから回復が始まるまでの待ち時間
+	UPROPERTY(EditAnywhere, Category = "Stamina|自然回復までの待ち時間", meta = (ClampMin = "0.0"))
+	float RecoverDelay = 1.0f;
+
+	//枯渇後、再びダッシュできるようになる回復割合
+	UPROPERTY(EditAnywhere, Category = "Stamina|ダッシュ可能割合", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float ResumeSprintRatio = 0.2f;
+
+	//アイテム取得時の回復量
+	UPROPERTY(EditAnywhere, Category = "Stamina|アイテムの回復量", meta = (ClampMin = "0.0"))
+	float ItemRecoverAmount = 20.0f;
+
     //マウスの感度
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera")
     float MouseSensitivity = 0.1f;

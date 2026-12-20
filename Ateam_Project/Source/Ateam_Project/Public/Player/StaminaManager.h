@@ -3,6 +3,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Player/PlayerData.h"
 #include "StaminaManager.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnStaminaChanged, float, Ratio, bool, bCanSprint);
@@ -28,7 +29,7 @@ public:
 	//ダッシュ可能かどうかを返す
 	bool GetCanSprint() const { return bCanSprint; }
 	//現在のスタミナ割合
-	float GetStaminaRatio() const { return (MaxStamina > 0.0f) ? Stamina / MaxStamina : 0.0f; }
+	float GetStaminaRatio() const { return (PlayerData->MaxStamina > 0.0f) ? Stamina / PlayerData->MaxStamina : 0.0f; }
 	//指定した量だけスタミナを即時回復する
 	void RecoverStamina();
 	//移動中かどうかを設定する
@@ -43,27 +44,9 @@ private:
 	void UpdateCanSprint();
 
 protected:
-	//最大スタミナ
-	UPROPERTY(EditAnywhere, Category = "Stamina", meta = (ClampMin = "1.0"))
-	float MaxStamina = 100.0f;
-	//通常移動の入り秒あたりの消費量
-	UPROPERTY(EditAnywhere, Category = "Stamina|通常移動の消費量", meta = (ClampMin = "0.0"))
-	float StaminaDrainRateNormal = 5.0f;
-	//ダッシュ中の1秒あたりの消費量
-	UPROPERTY(EditAnywhere, Category = "Stamina", meta = (ClampMin = "0.0"))
-	float StaminaDrainRate = 20.0f;
-	//1秒あたりの回復量
-	UPROPERTY(EditAnywhere, Category = "Stamina", meta = (ClampMin = "0.0"))
-	float StaminaRecoverRate = 15.0f;
-	//ダッシュをやめてから回復が始まるまでの待ち時間
-	UPROPERTY(EditAnywhere, Category = "Stamina", meta = (ClampMin = "0.0"))
-	float RecoverDelay = 1.0f;
-	//枯渇後、再びダッシュできるようになる回復割合
-	UPROPERTY(EditAnywhere, Category = "Stamina", meta = (ClampMin = "0.0", ClampMax = "1.0"))
-	float ResumeSprintRatio = 0.2f;
-	//アイテム取得時の回復量
-	UPROPERTY(EditAnywhere, Category = "Stamina", meta = (ClampMin = "0.0"))
-	float ItemRecoverAmount = 20.0f;
+	//プレイヤーのデータを格納するデータアセット
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "PlayerData")
+	TObjectPtr<UPlayerData> PlayerData = nullptr;
 
 private:
 	//ダッシュ可能かどうかを保持する変数

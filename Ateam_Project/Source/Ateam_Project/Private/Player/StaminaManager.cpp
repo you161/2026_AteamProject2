@@ -9,8 +9,17 @@ AStaminaManager::AStaminaManager()
 void AStaminaManager::BeginPlay()
 {
 	Super::BeginPlay();
+
+	//PlayerDataが無効なら以降の処理をすべて止める
+	if (!IsValid(PlayerData))
+	{
+		UE_LOG(LogTemp, Error, TEXT("%s: PlayerData is not set."), *GetName());
+		SetActorTickEnabled(false);
+		return;
+	}
+
 	bCanSprint = true;
-	Stamina = MaxStamina;
+	Stamina = PlayerData->MaxStamina;
 }
 
 void AStaminaManager::Tick(float DeltaTime)
@@ -31,14 +40,19 @@ void AStaminaManager::Tick(float DeltaTime)
 //スタミナの減少と回復を制御する関数
 void AStaminaManager::Sprint(float DeltaTime)
 {
+	if (!IsValid(PlayerData))
+	{
+		return;
+	}
+
 	//移動中はスタミナを消費する(枯渇中は消費せず回復する)
 	if (bCanSprint && bIsMoving)
 	{
-		const float DrainRate = bIsSprinting ? StaminaDrainRate : StaminaDrainRateNormal;
+		const float DrainRate = bIsSprinting ? PlayerData->StaminaDrainRate : PlayerData->StaminaDrainRateNormal;
 		Stamina -= DrainRate * DeltaTime;
 
 		//消費している間は回復待ち時間をリセットし続ける
-		RecoverDelayTimer = RecoverDelay;
+		RecoverDelayTimer = PlayerData->RecoverDelay;
 
 		if (Stamina <= 0.0f)
 		{
@@ -57,9 +71,9 @@ void AStaminaManager::Sprint(float DeltaTime)
 	}
 
 	//スタミナを回復する
-	if (Stamina < MaxStamina)
+	if (Stamina < PlayerData->MaxStamina)
 	{
-		Stamina = FMath::Min(Stamina + StaminaRecoverRate * DeltaTime, MaxStamina);
+		Stamina = FMath::Min(Stamina + PlayerData->StaminaRecoverRate * DeltaTime, PlayerData->MaxStamina);
 	}
 
 	UpdateCanSprint();
@@ -68,18 +82,18 @@ void AStaminaManager::Sprint(float DeltaTime)
 void AStaminaManager::RecoverStamina()
 {
 	//0以下はリターン
-	if (ItemRecoverAmount <= 0.0f)
+	if (!IsValid(PlayerData) || PlayerData->ItemRecoverAmount <= 0.0f)
 	{
 		return;
 	}
 
-	Stamina = FMath::Min(Stamina + ItemRecoverAmount, MaxStamina);
+	Stamina = FMath::Min(Stamina + PlayerData->ItemRecoverAmount, PlayerData->MaxStamina);
 	UpdateCanSprint();
 }
 
 void AStaminaManager::UpdateCanSprint()
 {
-	if (!bCanSprint && Stamina >= MaxStamina * ResumeSprintRatio)
+	if (!bCanSprint && Stamina >= PlayerData->MaxStamina * PlayerData->ResumeSprintRatio)
 	{
 		bCanSprint = true;
 	}
