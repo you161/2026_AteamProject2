@@ -9,6 +9,7 @@ DECLARE_LOG_CATEGORY_EXTERN(LogThrowable, Log, All);
 class AThrowableObject;
 class AThrowableObjectSpawner;
 class UInputManager;
+class UThrowableObjectData;
 
 //投げたオブジェクトが敵に当たった時に通知するデリゲート
 DECLARE_MULTICAST_DELEGATE(FOnThrowableHitEnemy);
@@ -58,6 +59,10 @@ private:
 	void HandleHeldObjectDestroyed(AActor* DestroyedActor);
 	//持っているアイテムが有効かどうか（破棄中も無効扱い）
 	bool IsHeldObjectValid() const;
+	//PickUpがクールタイム中かを返す
+	bool IsPickUpCoolingDown() const;
+	//クールタイムの残り秒数を返す
+	float GetPickUpCoolTimeRemaining() const;
 
 protected:
 	//プレイヤー
@@ -66,6 +71,9 @@ protected:
 	//投げれるオブジェクトを生成するスポナー
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "ThrowableManager|ThrowableObjectSpawner")
 	TObjectPtr<AThrowableObjectSpawner> ThrowableObjectSpawner = nullptr;
+	//投げれるオブジェクトのデータ
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThrowableManager|Data")
+	TObjectPtr<UThrowableObjectData> ThrowableData = nullptr;
 
 private:
 	//現在持っているアイテム
@@ -74,4 +82,7 @@ private:
 	//入力管理を行うオブジェクト
 	UPROPERTY(Transient)
 	TObjectPtr<UInputManager> InputManager = nullptr;
+
+	//クールタイム計測用のタイマー
+	FTimerHandle PickUpCoolTimerHandle;
 };

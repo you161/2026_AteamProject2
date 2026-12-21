@@ -13,6 +13,10 @@ class UThrowableObjectData : public UDataAsset
 {
 	GENERATED_BODY()
 public:
+	//再び爆弾を持てるまでのクールタイム
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Throwable|クールタイム", meta = (ClampMin = "0.0", Units = "s"))
+	float PickUpCoolTime = 1.0f;
+
 	//投げられるオブジェクトの移動速度
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Throwable|投擲速度")
 	float MoveSpeed = 500.0f;

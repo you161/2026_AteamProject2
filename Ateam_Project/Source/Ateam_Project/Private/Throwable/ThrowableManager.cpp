@@ -1,9 +1,11 @@
 #include "Throwable/ThrowableManager.h"
 #include "Throwable/ThrowableObject.h"
 #include "Throwable/ThrowableObjectSpawner.h"
+#include "Throwable/ThrowableObjectData.h"
 #include "Input/InputManager.h"
 #include "Input/InputReceiver.h"
 #include "Player/PlayerDamageData.h"
+#include "TimerManager.h"
 
 DEFINE_LOG_CATEGORY(LogThrowable);
 
@@ -21,6 +23,8 @@ void AThrowableManager::BeginPlay()
 
 void AThrowableManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	GetWorldTimerManager().ClearTimer(PickUpCoolTimerHandle);
+
 	if (IsValid(InputManager))
 	{
 		InputManager->OnInteract.RemoveAll(this);
@@ -29,6 +33,7 @@ void AThrowableManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
+//アイテムを持つ処理
 //アイテムを持つ処理
 void AThrowableManager::PickUp()
 {
@@ -44,7 +49,14 @@ void AThrowableManager::PickUp()
 		return;
 	}
 
-	if (IsHeldObjectValid())
+	if (!IsValid(ThrowableData))
+	{
+		UE_LOG(LogThrowable, Error, TEXT("ThrowableData is null in AThrowableManager::PickUp"));
+		return;
+	}
+
+	//所持中、またはクールタイム中は拾えない
+	if (IsHeldObjectValid() || IsPickUpCoolingDown())
 	{
 		return;
 	}
@@ -96,6 +108,8 @@ void AThrowableManager::Throw()
 	HeldObject->OnThrown(Player->GetActorForwardVector());
 	HeldObject = nullptr;
 
+	GetWorldTimerManager().SetTimer(PickUpCoolTimerHandle, ThrowableData->PickUpCoolTime, false);
+
 	OnThrowStarted.Broadcast();
 }
 
@@ -129,6 +143,17 @@ void AThrowableManager::InitializeInputManager()
 	}
 
 	InputManager->OnInteract.AddUObject(this, &AThrowableManager::HandleInteract);
+}
+
+bool AThrowableManager::IsPickUpCoolingDown() const
+{
+	return GetWorldTimerManager().IsTimerActive(PickUpCoolTimerHandle);
+}
+
+float AThrowableManager::GetPickUpCoolTimeRemaining() const
+{
+	//タイマーが動いていない時は-1が返るので0に丸める
+	return FMath::Max(0.0f, GetWorldTimerManager().GetTimerRemaining(PickUpCoolTimerHandle));
 }
 
 //投げたアイテムが敵に当たったことを通知する
