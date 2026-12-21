@@ -110,14 +110,9 @@ void AFallActorManager::SpawnFallActor()
 
 void AFallActorManager::FinishSpawning()
 {
-	if (UWorld* World = GetWorld())
-	{
-		World->GetTimerManager().ClearTimer(TimerHandle);
-	}
-
 	// 子アクタを道連れにせず、マネージャー自身だけ破棄する
 	SpawnedChildren.Empty();
-	Destroy();
+	this->Destroy();
 }
 
 void AFallActorManager::SpawnedInitialize(AActor* SpawnedActor)
