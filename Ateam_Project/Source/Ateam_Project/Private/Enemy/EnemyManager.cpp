@@ -89,7 +89,7 @@ void AEnemyManager::Tick(float DeltaTime)
 
 		if (AttackStateList.IsEmpty())
 		{
-			//SetAttackStateData();
+			SetAttackStateData();
 		}
 		break;
 
