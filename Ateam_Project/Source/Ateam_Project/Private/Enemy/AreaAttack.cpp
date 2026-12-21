@@ -201,7 +201,9 @@ UStaticMeshComponent* AAreaAttack::CreateMesh(UStaticMesh* Mesh, UMaterialInterf
 		Component->SetMaterial(0, Material);
 	}
 
+	Component->SetUsingAbsoluteLocation(true);
 	Component->RegisterComponent();
 	Component->SetWorldLocation(Location);
+
 	return Component;
 }
