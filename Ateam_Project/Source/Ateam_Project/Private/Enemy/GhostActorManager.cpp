@@ -35,7 +35,7 @@ void AGhostActorManager::BeginPlay()
 
 	// 生成場所の管理の初期化
 	UsedActorIndices.Reset();
-	UsedActorIndices.Init(0, SpawnActorList.Num());
+	UsedActorIndices.Init(-1, SpawnActorList.Num());
 
 	// 落下攻撃の生成
 	GetWorld()->GetTimerManager().SetTimer(
@@ -93,7 +93,7 @@ void AGhostActorManager::SpawnGhostActor()
 	AActor* SpawnTargetActor = GetTargetActor();
 	if (!IsValid(SpawnTargetActor))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("SpawnLocation is not set in FallActorManager."));
+		UE_LOG(LogTemp, Warning, TEXT("SpawnLocation is not set in GhostActorManager."));
 		return;
 	}
 
@@ -106,11 +106,6 @@ void AGhostActorManager::SpawnGhostActor()
 
 void AGhostActorManager::FinishSpawning()
 {
-	if (UWorld* World = GetWorld())
-	{
-		World->GetTimerManager().ClearTimer(TimerHandle);
-	}
-
 	// 子アクタを道連れにせず、マネージャー自身だけ破棄する
 	SpawnedChildren.Empty();
 	Destroy();
@@ -124,7 +119,7 @@ void AGhostActorManager::SpawnedInitialize(AActor* SpawnedActor)
 	}
 	else
 	{
-		UE_LOG(LogTemp, Warning, TEXT("FallActor is not get in FallActorManager."));
+		UE_LOG(LogTemp, Warning, TEXT("GhostActor is not get in GhostActorManager."));
 	}
 }
 
@@ -138,8 +133,8 @@ AActor* AGhostActorManager::GetTargetActor()
 
 	// 生成できる場所を探す
 	TArray<int32> UnusedList;
-	UnusedList.Reserve(SpawnActorList.Num());
-	for (int index = 0; index < SpawnActorList.Num(); ++index)
+	//UnusedList.Reserve(SpawnActorList.Num());
+	for (int32 index = 0; index < SpawnActorList.Num(); ++index)
 	{
 		if (UsedActorIndices.Contains(index))
 		{
