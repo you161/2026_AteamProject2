@@ -109,6 +109,8 @@ void AAttackZone::OnOverlapBegin(
 	{
 		if (OtherComp && OtherComp->ComponentHasTag(TEXT("Player")))
 		{
+			ApplyZoneDamage();
+
 			GetWorld()->GetTimerManager().SetTimer(DamageTimerHandle, this, &AAttackZone::ApplyZoneDamage, AttackZoneData.DamageInterval, true);
 		}
 	}
