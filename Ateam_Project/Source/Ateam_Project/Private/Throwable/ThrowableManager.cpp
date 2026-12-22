@@ -162,6 +162,12 @@ void AThrowableManager::NotifyHitEnemy()
 	OnHitEnemy.Broadcast();
 }
 
+//爆発にプレイヤーが巻き込まれたことを通知する
+void AThrowableManager::NotifyExplosionHitPlayer(float DamageAmount)
+{
+	OnExplosionHitPlayer.Broadcast(DamageAmount);
+}
+
 //ロックオン対象が変わった時に通知する
 void AThrowableManager::NotifyLockOnTargetChanged(AActor* NewTarget)
 {

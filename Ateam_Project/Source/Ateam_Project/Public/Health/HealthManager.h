@@ -52,6 +52,8 @@ private:
 	void HandleEnemyHitPlayer(EEnemyAttackType AttackType);
 	//投擲オブジェクトが敵に当たった時に呼ばれる
 	void HandleThrowableHitEnemy();
+	//爆発にプレイヤーが巻き込まれた時に呼ばれる
+	void HandleExplosionHitPlayer(float DamageAmount);
 	//HPバーが空になった時に呼ばれる
 	void OnHPBarEmptied(UHitPointBar* EmptiedBar);
 	//HPバーの表示を現在のHPに合わせる

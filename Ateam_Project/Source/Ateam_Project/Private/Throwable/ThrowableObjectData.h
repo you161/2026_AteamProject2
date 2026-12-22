@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "CoreMinimal.h"
@@ -55,4 +54,8 @@ public:
 	//爆発の判定半径
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Throwable|爆発", meta = (ClampMin = "0.0"))
 	float ExplosionRadius = 300.0f;
+
+	//時間切れの爆発でプレイヤーが受けるダメージ
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Throwable|爆発", meta = (ClampMin = "0.0"))
+	float ExplosionSelfDamage = 10.0f;
 };

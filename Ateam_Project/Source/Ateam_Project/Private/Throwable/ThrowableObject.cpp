@@ -159,7 +159,7 @@ void AThrowableObject::OnThrown(const FVector& Direction)
 	{
 		if (IsValid(Actor) && Actor->ActorHasTag(ThrowableData->TargetTag))
 		{
-			Explode();
+			Explode(false);
 			return;
 		}
 	}
@@ -212,7 +212,7 @@ FVector AThrowableObject::CalcArcVelocity(const FVector& TargetLocation) const
 }
 
 //爆発処理
-void AThrowableObject::Explode()
+void AThrowableObject::Explode(bool bIsTimeUp)
 {
 	if (bHasExploded || !IsValid(ThrowableData))
 	{
@@ -242,6 +242,19 @@ void AThrowableObject::Explode()
 				ThrowableManager->NotifyHitEnemy();
 			}
 			break;
+		}
+	}
+
+	//時間切れの爆発は、範囲内のプレイヤーもダメージを受ける
+	if (bIsTimeUp && IsValid(ThrowableManager))
+	{
+		for (const AActor* Actor : HitActors)
+		{
+			if (IsValid(Actor) && Actor->IsA<APlayerPawn>())
+			{
+				ThrowableManager->NotifyExplosionHitPlayer(ThrowableData->ExplosionSelfDamage);
+				break;
+			}
 		}
 	}
 
@@ -276,7 +289,7 @@ void AThrowableObject::CountElapsedTime(float DeltaTime)
 	//生存時間がMaxHoldTimeを超えたら消す
 	if (ElapsedTime >= ThrowableData->MaxHoldTime)
 	{
-		Explode();
+		Explode(true);
 		return;
 	}
 
@@ -313,6 +326,6 @@ void AThrowableObject::OnOverlap(
 	//投げられている間に敵と重なったら当たったことを通知して消える
 	if (CurrentState == EThrowableState::Thrown && OtherActor->ActorHasTag(ThrowableData->TargetTag))
 	{
-		Explode();
+		Explode(false);
 	}
 }

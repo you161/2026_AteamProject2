@@ -13,6 +13,8 @@ class UThrowableObjectData;
 
 //投げたオブジェクトが敵に当たった時に通知するデリゲート
 DECLARE_MULTICAST_DELEGATE(FOnThrowableHitEnemy);
+//爆発にプレイヤーが巻き込まれた時に通知するデリゲート（引数はダメージ量）
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnExplosionHitPlayer, float);
 //投げた瞬間に通知するデリゲート
 DECLARE_MULTICAST_DELEGATE(FOnThrowStarted);
 //ロックオン対象が変わった時に通知するデリゲート
@@ -32,6 +34,8 @@ public:
 	void PickUp();
 	//投げたアイテムが敵に当たったことを通知する
 	void NotifyHitEnemy();
+	//爆発にプレイヤーが巻き込まれたことを通知する
+	void NotifyExplosionHitPlayer(float DamageAmount);
 	//オブジェクトを所持しているかを返す
 	bool HasThrowable() const;
 	//ロックオン対象が変わった時に通知する
@@ -40,6 +44,8 @@ public:
 	FOnLockOnTargetChanged OnLockOnTargetChanged;
 	//投げたアイテムが敵に当たった時に呼ばれるデリゲート
 	FOnThrowableHitEnemy OnHitEnemy;
+	//爆発にプレイヤーが巻き込まれた時に呼ばれるデリゲート
+	FOnExplosionHitPlayer OnExplosionHitPlayer;
 	//投げた瞬間に通知するデリゲート
 	FOnThrowStarted OnThrowStarted;
 

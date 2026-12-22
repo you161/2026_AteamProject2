@@ -38,6 +38,7 @@ void AHealthManager::BeginPlay()
 	else
 	{
 		ThrowableManager->OnHitEnemy.AddUObject(this, &AHealthManager::HandleThrowableHitEnemy);
+		ThrowableManager->OnExplosionHitPlayer.AddUObject(this, &AHealthManager::HandleExplosionHitPlayer);
 	}
 
 	if (!IsValid(EnemyManager))
@@ -55,6 +56,7 @@ void AHealthManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (IsValid(ThrowableManager))
 	{
 		ThrowableManager->OnHitEnemy.RemoveAll(this);
+		ThrowableManager->OnExplosionHitPlayer.RemoveAll(this);
 	}
 
 	for (const TWeakObjectPtr<UHitPointBar>& Bar : HitPointBars)
@@ -193,7 +195,13 @@ void AHealthManager::HandleThrowableHitEnemy()
 		return;
 	}
 
-	ApplyDamage(ECharacterType::Enemy,PlayerDamageData->PlayerAttackDamage);
+	ApplyDamage(ECharacterType::Enemy, PlayerDamageData->PlayerAttackDamage);
+}
+
+//爆発に巻き込まれたプレイヤーにダメージを与える
+void AHealthManager::HandleExplosionHitPlayer(float DamageAmount)
+{
+	ApplyDamage(ECharacterType::Player, DamageAmount);
 }
 
 //HPバーの表示を現在のHPに合わせる

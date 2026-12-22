@@ -57,8 +57,8 @@ private:
 	void UpdateThrownMovement(float DeltaTime);
 	//指定位置に到達する放物線の初速を計算する
 	FVector CalcArcVelocity(const FVector& TargetLocation) const;
-	//爆発して、範囲内に敵がいればダメージを通知する
-	void Explode();
+	//爆発して、範囲内の敵（時間切れの場合はプレイヤーも）へのダメージを通知する
+	void Explode(bool bIsTimeUp);
 	//対象が変わっていればマネージャーに通知する
 	void UpdateLockOnNotify(AActor* NewTarget);
 	//最後に通知した対象
