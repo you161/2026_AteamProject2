@@ -20,7 +20,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (DisplayName = "生成間隔"))
 	float SpawnInterval = 0.0f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (DisplayName = "生成のランダム範囲"));
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (DisplayName = "生成のランダム範囲"))
 	FVector2D RandomRange = FVector2D::Zero();
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (DisplayName = "落下攻撃の設定"))
@@ -73,10 +73,13 @@ private:
 	TArray<TObjectPtr<AActor>> SpawnActorList = {};
 
 private:
+	UPROPERTY()
 	TObjectPtr<AEnemyManager> EnemyManager = nullptr;
+	UPROPERTY()
+	TArray<TObjectPtr<AActor>> SpawnedChildren = {};
+
 	FTimerHandle TimerHandle;
 
-	TArray<AActor*> SpawnedChildren = {};
 	TArray<int32> SpawnCountList = {};
 	int32 CurrentSpawnCount = 0;
 	int32 SpawnedActorCount = 0;
