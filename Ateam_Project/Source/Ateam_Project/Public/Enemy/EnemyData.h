@@ -26,7 +26,8 @@ enum class EAttackType : uint8
 	TurnMove,
 	TurnMoveManager UMETA(DisplayName = "TurnMove(複数)"),
 	Ghost,
-	AreaAttack
+	AreaAttack,
+	Reset
 };
 
 // 各攻撃のデータ
@@ -70,6 +71,9 @@ class ATEAM_PROJECT_API UEnemyData : public UDataAsset
 	
 public:
 	UEnemyData();
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "攻撃を生成するか")
+	bool bIsSpawnAttack = true;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "攻撃の設定|前半戦", meta = (TitleProperty = "{AttackTime}s - {AttackType}"))
 	TArray<FAttackState> FirstHalfAttackStates = {};

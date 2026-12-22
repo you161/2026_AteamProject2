@@ -74,10 +74,12 @@ private:
 	TArray<TObjectPtr<AActor>> SpawnActorList = {};
 
 private:
+	UPROPERTY()
 	TObjectPtr<AEnemyManager> EnemyManager = nullptr;
+	UPROPERTY()
+	TArray<AActor*> SpawnedChildren = {};
 	FTimerHandle TimerHandle;
 
-	TArray<AActor*> SpawnedChildren = {};
 	TArray<int32> UsedActorIndices = {};
 	int32 SpawnedActorCount = 0;
 

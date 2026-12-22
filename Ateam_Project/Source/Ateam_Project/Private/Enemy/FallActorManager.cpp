@@ -54,18 +54,25 @@ void AFallActorManager::Tick(float DeltaTime)
 
 void AFallActorManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	for (AActor* Child : SpawnedChildren)
-	{
-		if (IsValid(Child))
-		{
-			Child->Destroy();
-		}
-	}
-	SpawnedChildren.Empty();
-
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(TimerHandle);
+	}
+
+	// 配列を退避してから破棄（再入・要素削除による参照破壊を防ぐ）
+	TArray<TObjectPtr<AActor>> ChildrenToDestroy = MoveTemp(SpawnedChildren);
+	SpawnedChildren.Empty();
+
+	if (EndPlayReason != EEndPlayReason::EndPlayInEditor &&
+		EndPlayReason != EEndPlayReason::Quit)
+	{
+		for (AActor* Child : ChildrenToDestroy)
+		{
+			if (IsValid(Child) && !Child->IsActorBeingDestroyed())
+			{
+				Child->Destroy();
+			}
+		}
 	}
 
 	Super::EndPlay(EndPlayReason);
@@ -110,6 +117,11 @@ void AFallActorManager::SpawnFallActor()
 
 void AFallActorManager::FinishSpawning()
 {
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(TimerHandle);
+	}
+
 	// 子アクタを道連れにせず、マネージャー自身だけ破棄する
 	SpawnedChildren.Empty();
 	this->Destroy();
