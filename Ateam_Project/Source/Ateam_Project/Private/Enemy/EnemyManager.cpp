@@ -69,6 +69,11 @@ void AEnemyManager::Tick(float DeltaTime)
 		return;
 	}
 
+	if (!EnemyData->bIsSpawnAttack)
+	{
+		return;
+	}
+
 	// 敵のHPの確認
 	CurrentEnemyHealth = HealthManager->GetHealth(ECharacterType::Enemy);
 	if (CurrentEnemyHealth / MaxEnemyHealth <= 0.5f && EnemyPhase == EEnemyPhase::FirstHalf)
@@ -89,6 +94,7 @@ void AEnemyManager::Tick(float DeltaTime)
 
 		if (AttackStateList.IsEmpty())
 		{
+			countTime = 0.0f;
 			SetAttackStateData();
 		}
 		break;
@@ -191,6 +197,12 @@ void AEnemyManager::ProcessAttackQueue()
 		}
 
 		CurrentAttackState = Item;
+
+		if (Item.AttackType == EAttackType::Reset)
+		{
+			AttackStateList.Empty();
+			return;
+		}
 
 		// 生成座標の設定
 		FVector SpawnLocation = EnemyActor->GetActorLocation();
