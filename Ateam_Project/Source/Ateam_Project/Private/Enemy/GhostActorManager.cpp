@@ -55,6 +55,11 @@ void AGhostActorManager::Tick(float DeltaTime)
 
 void AGhostActorManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(TimerHandle);
+	}
+
 	for (AActor* Child : SpawnedChildren)
 	{
 		if (IsValid(Child))
@@ -63,11 +68,6 @@ void AGhostActorManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		}
 	}
 	SpawnedChildren.Empty();
-
-	if (UWorld* World = GetWorld())
-	{
-		World->GetTimerManager().ClearTimer(TimerHandle);
-	}
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -106,6 +106,11 @@ void AGhostActorManager::SpawnGhostActor()
 
 void AGhostActorManager::FinishSpawning()
 {
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(TimerHandle);
+	}
+
 	// 子アクタを道連れにせず、マネージャー自身だけ破棄する
 	SpawnedChildren.Empty();
 	Destroy();
