@@ -52,6 +52,19 @@ bool UInputManager::GetIsDashing() const
 	return bIsDashing;
 }
 
+//カメラのズーム入力値を設定する
+void UInputManager::SetCameraZoomInput(float Input)
+{
+	CameraZoomInput = Input;
+	UE_LOG(LogTemp, Warning, TEXT("OnCameraZoom: %f"), CameraZoomInput);
+}
+
+//カメラのズーム入力値を取得する
+float UInputManager::GetCameraZoomInput() const
+{
+	return CameraZoomInput;
+}
+
 //インタラクト入力があったことを通知する
 void UInputManager::NotifyInteract()
 {
@@ -71,4 +84,5 @@ void UInputManager::ResetInputs()
 	MouseInput = FVector2D::ZeroVector;
 	GamepadLookInput = FVector2D::ZeroVector;
 	bIsDashing = false;
+	CameraZoomInput = 0.0f;
 }

@@ -207,6 +207,33 @@ void AInputReceiver::SetupInputComponent()
 	{
 		UE_LOG(LogTemp, Error, TEXT("PauseAction is not set in InputReceiver."));
 	}
+
+	//カメラズームアクション
+	if (IsValid(CameraZoomAction))
+	{
+		EnhancedInputComponent->BindAction(
+			CameraZoomAction,
+			ETriggerEvent::Triggered,
+			this,
+			&AInputReceiver::CameraZoom
+		);
+		EnhancedInputComponent->BindAction(
+			CameraZoomAction,
+			ETriggerEvent::Completed,
+			this,
+			&AInputReceiver::CameraZoom
+		);
+		EnhancedInputComponent->BindAction(
+			CameraZoomAction,
+			ETriggerEvent::Canceled,
+			this,
+			&AInputReceiver::CameraZoom
+		);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Error, TEXT("CameraZoomAction is not set in InputReceiver."));
+	}
 }
 
 //入力をInputManagerに渡す関数
@@ -249,6 +276,12 @@ void AInputReceiver::StopDash()
 void AInputReceiver::Pause()
 {
 	InputManager->NotifyPause();
+}
+
+//カメラのズーム入力をInputManagerに渡す関数
+void AInputReceiver::CameraZoom(const FInputActionValue& Value)
+{
+	InputManager->SetCameraZoomInput(Value.Get<float>());
 }
 
 UInputManager* AInputReceiver::GetInputManager()

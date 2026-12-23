@@ -27,32 +27,37 @@ protected:
 
 public:	
 	virtual void Tick(float DeltaTime) override;
-
-	//カメラの回転を処理する関数
-	void RotateCamera(float DeltaTime);
+	//カメラのズーム処理を行う関数
+	void ZoomCamera();
+	//カメラの座標を更新する関数
+	void UpdateLocation();
 
 protected:
-	//プレイヤーのデータを格納するデータアセット
-	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Player")
-	TObjectPtr<UPlayerData> PlayerData = nullptr;
-
 	//カメラを制御するアクター
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<AActor> CameraActor = nullptr;
-	
-	//カメラが注視するターゲットのアクター
+	//プレイヤー
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Camera")
-	TObjectPtr<AActor> TargetActor = nullptr;
+	TObjectPtr<AActor> PlayerActor = nullptr;
+	//カメラのズーム速度
+	UPROPERTY(EditAnywhere, Category = "Camera|Zoom")
+	float ZoomSpeed = 500.0f;
+	//カメラの最小距離
+	UPROPERTY(EditAnywhere, Category = "Camera|Zoom")
+	float MinDistance = 200.0f;
+	//カメラの最大距離
+	UPROPERTY(EditAnywhere, Category = "Camera|Zoom")
+	float MaxDistance = 1500.0f;
+	//カメラの最小座標
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Move")
+	FVector MinLocation = FVector(0, 0, 0);
+	//カメラの最大座標
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Move")
+	FVector MaxLocation = FVector(0, 0, 0);
 
 private:
 	//入力管理を行うオブジェクト
 	UPROPERTY(Transient)
 	TObjectPtr<UInputManager> InputManager = nullptr;
-	//カメラの現在の方向を保持する変数
-	FVector CurrentDirection = FVector::ZeroVector;
-
-	//カメラの回転角度を保持する変数
-	float Yaw = 0.0f;
-	//カメラの回転角度を保持する変数
-	float Pitch = 0.0f;
+	FVector LastPlayerLocation = FVector(0, 0, 0);
 };

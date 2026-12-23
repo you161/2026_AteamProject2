@@ -31,6 +31,8 @@ public:
 	void SetIsDashing(bool bDashing);
 	//インタラクト入力があったことを通知する
 	void NotifyInteract();
+	//カメラのズーム入力値を設定する
+	void SetCameraZoomInput(float Input);
 
 	//移動入力を取得する
 	FVector2D GetMoveInput() const;
@@ -40,6 +42,8 @@ public:
 	FVector2D GetGamepadLookInput() const;
 	//ダッシュ中かどうかを取得する
 	bool GetIsDashing() const;
+	//カメラのズーム入力値を取得する
+	float GetCameraZoomInput() const;
 
 	//インタラクト入力があった時に呼ばれるデリゲート
 	FOnInteractInput OnInteract;
@@ -61,4 +65,6 @@ private:
 	FVector2D GamepadLookInput = FVector2D::ZeroVector;
 	//ダッシュ中かどうか
 	bool bIsDashing = false;
+	//カメラのズーム入力値
+	float CameraZoomInput = 0.0f;
 };

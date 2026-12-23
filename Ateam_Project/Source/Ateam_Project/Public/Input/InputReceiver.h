@@ -40,9 +40,10 @@ private:
 	void Dash();
 	//ダッシュアクションが終了したときに呼ばれる関数
 	void StopDash();
-
 	//ポーズ入力を受け取る関数
 	void Pause();
+	//カメラのズーム入力を受け取る関数
+	void CameraZoom(const FInputActionValue& Value);
 
 private:
 	//入力マッピングコンテキスト
@@ -72,6 +73,10 @@ private:
 	//ポーズ入力
 	UPROPERTY(EditDefaultsOnly, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputAction> PauseAction = nullptr;
+
+	//カメラのズーム入力
+	UPROPERTY(EditDefaultsOnly, Category = "Input", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UInputAction> CameraZoomAction = nullptr;
 
 	//入力管理を行うオブジェクト
 	TObjectPtr<UInputManager> InputManager = nullptr;
