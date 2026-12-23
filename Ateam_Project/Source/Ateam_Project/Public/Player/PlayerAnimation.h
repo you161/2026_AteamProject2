@@ -19,8 +19,6 @@ class ATEAM_PROJECT_API UPlayerAnimation : public UAnimInstance
 public:
 	virtual void NativeInitializeAnimation() override;
 	virtual void NativeUpdateAnimation(float DeltaSeconds) override;
-	//投げるアニメーションを再生する関数
-	void PlayThrowMontage();
 
 protected:
 	virtual void NativeUninitializeAnimation() override;
