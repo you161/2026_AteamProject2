@@ -288,7 +288,7 @@ void AEnemyManager::SetGroundHeight()
 	FCollisionQueryParams QueryParams;
 	QueryParams.AddIgnoredActor(this);
 
-	DrawDebugLine(GetWorld(), StartTrace, EndTrace, FColor::Green, false, 5.0f, 0, 2.0f);
+	//DrawDebugLine(GetWorld(), StartTrace, EndTrace, FColor::Green, false, 5.0f, 0, 2.0f);
 
 	bool bIsHit = GetWorld()->LineTraceMultiByChannel(HitResult, StartTrace, EndTrace, ECC_Visibility, QueryParams);
 	if (!bIsHit)
