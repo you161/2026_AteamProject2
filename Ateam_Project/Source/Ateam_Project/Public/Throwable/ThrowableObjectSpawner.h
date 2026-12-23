@@ -6,6 +6,7 @@
 
 class AThrowableObject;
 class AThrowableManager;
+class AEffectManager;
 
 /**
  * 投擲オブジェクトを一定間隔で生成するクラス。
@@ -28,4 +29,7 @@ protected:
 	//生成するクラス
 	UPROPERTY(EditAnywhere, Category = "Spawn|SpawnObject")
 	TSubclassOf<AThrowableObject> ObjectClass = nullptr;
+	//エフェクト管理アクター
+	UPROPERTY(EditInstanceOnly, Category = "Spawn|Effect")
+	TObjectPtr<AEffectManager> EffectManager = nullptr;
 };

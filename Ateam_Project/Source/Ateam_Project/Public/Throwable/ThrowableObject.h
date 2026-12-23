@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "ThrowableState.h"
 #include "Throwable/ThrowableLockOn.h"
+#include "Effect/EffectManager.h"
 #include "ThrowableObject.generated.h"
 
 class USphereComponent;
@@ -12,6 +13,7 @@ class AThrowableManager;
 class APlayerPawn;
 class UStaticMeshComponent;
 class UBombBlinkComponent;
+class AEffectManager;
 
 /**
  * 投げることができるアイテム。
@@ -29,6 +31,8 @@ public:
 
 	//生成時にマネージャーを注入する
 	void SetThrowableManager(AThrowableManager* InManager);
+	//生成時にエフェクトマネージャーを注入する
+	void SetEffectManager(AEffectManager* AEffectManager);
 	//持たれた時の処理
 	void OnPickedUp(AActor* Holder);
 	//投げられた時の処理
@@ -101,4 +105,7 @@ private:
 	bool bHasExploded = false;
 	//地面に着地したかどうか
 	bool bIsLanded = false;
+
+	UPROPERTY()
+	TObjectPtr<AEffectManager> EffectManager = nullptr;
 };

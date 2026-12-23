@@ -3,6 +3,7 @@
 #include "Throwable/ThrowableManager.h"
 #include "TimerManager.h"
 #include "Engine/World.h"
+#include "Effect/EffectManager.h"
 
 AThrowableObjectSpawner::AThrowableObjectSpawner()
 {
@@ -39,8 +40,21 @@ AThrowableObject* AThrowableObjectSpawner::SpawnObject(AActor* Player, AThrowabl
 		return nullptr;
 	}
 
+	if (!IsValid(ThrowableManager))
+	{
+		UE_LOG(LogThrowable, Error, TEXT("[%s] ThrowableManager is not valid."), *GetName());
+		return nullptr;
+	}
+
+	if (!IsValid(EffectManager))
+	{
+		UE_LOG(LogThrowable, Error, TEXT("[%s] EffectManager is not valid."), *GetName());
+		return nullptr;
+	}
+
 	SpawnedObject->SetThrowableManager(ThrowableManager);
 	SpawnedObject->FinishSpawning(SpawnTransform);
+	SpawnedObject->SetEffectManager(EffectManager);
 
 	return SpawnedObject;
 }

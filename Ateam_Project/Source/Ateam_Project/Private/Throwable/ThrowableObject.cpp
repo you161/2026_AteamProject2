@@ -85,6 +85,12 @@ void AThrowableObject::SetThrowableManager(AThrowableManager* InManager)
 	ThrowableManager = InManager;
 }
 
+//生成時にエフェクトマネージャーをセットする
+void AThrowableObject::SetEffectManager(AEffectManager* AEffectManager)
+{
+	EffectManager = AEffectManager;
+}
+
 //持たれた時の処理
 void AThrowableObject::OnPickedUp(AActor* Holder)
 {
@@ -256,6 +262,11 @@ void AThrowableObject::Explode(bool bIsTimeUp)
 				break;
 			}
 		}
+	}
+
+	if (IsValid(EffectManager))
+	{
+		EffectManager->PlayEffect(EEffectType::ObjectCollect, GetActorLocation());
 	}
 
 	SetActorEnableCollision(false);
