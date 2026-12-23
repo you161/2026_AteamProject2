@@ -65,8 +65,11 @@ private:
 	// 突進処理の処理
 	void DashMovement();
 private:
+	// AOEの表示非表示
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Components|AOE", meta = (AllowPrivateAccess = "true"))
+	bool bIsDraw = true;
 	// AOEクラス
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Components|AOE", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<AActor> DashAOEClass = nullptr;
 	// プレイヤー
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))

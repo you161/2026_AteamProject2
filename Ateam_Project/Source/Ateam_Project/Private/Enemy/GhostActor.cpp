@@ -53,11 +53,15 @@ void AGhostActor::BeginPlay()
 	// AOEの生成
 	FVector SpawnLocation = StartLocation;
 	SpawnLocation.Z = GroundHeight;
-	DashAOE = GetWorld()->SpawnActor<AActor>(DashAOEClass, FTransform(GetActorRotation(), SpawnLocation));
-	if (IsValid(DashAOE))
+
+	if (bIsDraw)
 	{
-		// AOEのサイズを調整
-		DashAOE->SetActorScale3D(FVector(GhostAttackData.MoveDistance / 100.0f, GhostAttackData.SpawnScale, 1.0f));
+		DashAOE = GetWorld()->SpawnActor<AActor>(DashAOEClass, FTransform(GetActorRotation(), SpawnLocation));
+		if (IsValid(DashAOE))
+		{
+			// AOEのサイズを調整
+			DashAOE->SetActorScale3D(FVector(GhostAttackData.MoveDistance / 100.0f, GhostAttackData.SpawnScale, 1.0f));
+		}
 	}
 
 	countTime = 0.0f;
@@ -98,7 +102,7 @@ void AGhostActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void AGhostActor::WaitPhase()
 {
-	if (!IsValid(DashAOE))
+	if (bIsDraw && !IsValid(DashAOE))
 	{
 		return;
 	}
@@ -106,7 +110,10 @@ void AGhostActor::WaitPhase()
 	// プレイヤー位置に正面を向かせる
 	FRotator TargetRotator = (TargetActor->GetActorLocation() - GetActorLocation()).Rotation();
 	SetActorRotation(TargetRotator);
-	DashAOE->SetActorRotation(TargetRotator);
+	if (bIsDraw)
+	{
+		DashAOE->SetActorRotation(TargetRotator);
+	}
 
 	if (countTime >= GhostAttackData.InitialTime)
 	{
