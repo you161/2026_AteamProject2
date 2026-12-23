@@ -9,7 +9,7 @@
 
 DECLARE_MULTICAST_DELEGATE(FOnEnemyDamaged);
 
-class UBoxComponent;
+class USphereComponent;
 class UDamageFlashComponent;
 class ASEManager;
 class AEnemyManager;
@@ -38,18 +38,6 @@ protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason)override;
 
-	void SetBoxCollision();
-
-	// プレイヤーのアクター
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settings|PlayerPawn")
-	TObjectPtr<APawn> PlayerPawn = nullptr;
-	//HPを管理するマネージャー
-	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Settings|Health")
-	TObjectPtr<AHealthManager> HealthManager = nullptr;
-	//SEを管理するマネージャー
-	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Settings|SE")
-	TObjectPtr<ASEManager> SEManager = nullptr;
-
 	UFUNCTION()
 	void OnOverlapBegin(
 		UPrimitiveComponent* OverlappedComp,
@@ -60,12 +48,36 @@ protected:
 		const FHitResult& SweepResult);
 
 private:
-	TObjectPtr<AEnemyManager> EnemyManager = nullptr;
+	void SetBoxCollision();
 
-	TObjectPtr<UBoxComponent> HeadCollision = nullptr;
-	TObjectPtr<UBoxComponent> BodyCollision = nullptr;
-	TObjectPtr<UBoxComponent> LegCollision = nullptr;
+private:
+	// プレイヤーのアクター
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settings|PlayerPawn", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<APawn> PlayerPawn = nullptr;
+	//HPを管理するマネージャー
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Settings|Health", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<AHealthManager> HealthManager = nullptr;
+	//SEを管理するマネージャー
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Settings|SE", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<ASEManager> SEManager = nullptr;
+
+	// 移動の上下の最大値
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Settings|Movement", meta = (AllowPrivateAccess = "true"))
+	float MaxLeftRight = 0.0f;
+	// 移動の上下の最大値
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Settings|Movement", meta = (AllowPrivateAccess = "true"))
+	float MaxUpDown = 0.0f;
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Settings|Movement", meta = (AllowPrivateAccess = "true"))
+	float MoveSpeedTime = 0.0f;
+
+private:
+	TObjectPtr<AEnemyManager> EnemyManager = nullptr;
+	TObjectPtr<USphereComponent> SphereComp = nullptr;
+
+	FVector StartLocation = FVector::Zero();
+	float countTime = 0.0f;
 	
+	bool bIsRight = false;
 	bool bIsValid = false;
 
 	//ダメージを受けたときに呼ばれる

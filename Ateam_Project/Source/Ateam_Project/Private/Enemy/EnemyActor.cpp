@@ -4,7 +4,7 @@
 #include "Enemy/EnemyActor.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMathLibrary.h"
-#include "Components/BoxComponent.h"
+#include "Components/SphereComponent.h"
 #include "Component/DamageFlashComponent.h"
 #include "Sound/SEManager.h"
 #include "Enemy/EnemyManager.h"
@@ -46,8 +46,16 @@ void AEnemyActor::BeginPlay()
 		bIsValid = false;
 	}
 
-	// 部位ごとの当たり判定を設定
-	SetBoxCollision();
+	// 当たり判定を設定
+	SphereComp = FindComponentByClass<USphereComponent>();
+	if (IsValid(SphereComp))
+	{
+		SphereComp->OnComponentBeginOverlap.AddDynamic(this, &AEnemyActor::OnOverlapBegin);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SphereComp is not found in EnemyActor."));
+	}
 
 	//点滅させる処理を取得
 	DamageFlashComponent = FindComponentByClass<UDamageFlashComponent>();
@@ -57,6 +65,10 @@ void AEnemyActor::BeginPlay()
 		//ダメージ通知を受け取るよう登録する
 		HealthManager->OnDamaged.AddUObject(this, &AEnemyActor::OnDamaged);
 	}
+
+	StartLocation = GetActorLocation();
+	countTime = 0.0f;
+	bIsRight = false;
 }
 
 void AEnemyActor::Tick(float DeltaTime)
@@ -68,52 +80,19 @@ void AEnemyActor::Tick(float DeltaTime)
 	{
 		return ;
 	}
-}
 
-void AEnemyActor::SetBoxCollision()
-{
-	TArray<UBoxComponent*> BoxComp;
-	GetComponents<UBoxComponent>(BoxComp);
-	for (UBoxComponent* Comp : BoxComp)
-	{
-		if (Comp && Comp->ComponentHasTag(FName("Head")))
-		{
-			HeadCollision = Comp;
-		}
-		if (Comp && Comp->ComponentHasTag(FName("Body")))
-		{
-			BodyCollision = Comp;
-		}
-		if (Comp && Comp->ComponentHasTag(FName("Leg")))
-		{
-			LegCollision = Comp;
-		}
-	}
+	countTime += MoveSpeedTime * DeltaTime;
 
-	if (!IsValid(HeadCollision))
-	{
-		UE_LOG(LogTemp, Warning, TEXT("HeadCollision is not set in EnemyActor"));
-		bIsValid = false;
-	}
+	// 横8の字の移動処理
+	FVector NewLocation = StartLocation;
 
-	if (!IsValid(BodyCollision))
-	{
-		UE_LOG(LogTemp, Warning, TEXT("BodyCollision is not set in EnemyActor"));
-		bIsValid = false;
-	}
+	float AngleY = FMath::Sin(countTime);
+	float AngleZ = FMath::Sin(countTime * 2.0f);
 
-	if (!IsValid(LegCollision))
-	{
-		UE_LOG(LogTemp, Warning, TEXT("LegCollision is not set in EnemyActor"));
-		bIsValid = false;
-	}
+	NewLocation.Y = StartLocation.Y + MaxLeftRight * AngleY;
+	NewLocation.Z = StartLocation.Z + MaxUpDown * AngleZ;
 
-	if (!bIsValid)
-	{
-		HeadCollision->OnComponentBeginOverlap.AddDynamic(this, &AEnemyActor::OnOverlapBegin);
-		BodyCollision->OnComponentBeginOverlap.AddDynamic(this, &AEnemyActor::OnOverlapBegin);
-		LegCollision->OnComponentBeginOverlap.AddDynamic(this, &AEnemyActor::OnOverlapBegin);
-	}
+	SetActorLocation(NewLocation);
 }
 
 void AEnemyActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -158,22 +137,6 @@ void AEnemyActor::OnOverlapBegin(
 {
 	if (OtherActor && OtherActor != this)
 	{
-		if (OverlappedComp == HeadCollision)
-		{
-			// 頭に当たった時の処理
-
-		}
-
-		if (OverlappedComp == BodyCollision)
-		{
-			// 体に当たった時の処理
-
-		}
-
-		if (OverlappedComp == LegCollision)
-		{
-			// 足に当たった時の処理
-
-		}
+		
 	}
 }
